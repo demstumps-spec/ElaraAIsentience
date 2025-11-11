@@ -6,7 +6,6 @@ __pycache__/
 .Python
 build/
 develop-eggs/
-dist/
 downloads/
 eggs/
 .eggs/
@@ -21,6 +20,13 @@ wheels/
 *.egg
 .pythonlibs/
 
+# Node.js
+node_modules/
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+.pnpm-debug.log*
+
 # Virtual environments
 venv/
 ENV/
@@ -29,6 +35,9 @@ env/
 # Elara specific
 .elara_key
 veiled_knowledge.enc
+
+# Build output
+dist/
 
 # IDE
 .vscode/
