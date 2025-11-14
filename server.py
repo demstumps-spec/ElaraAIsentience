@@ -59,10 +59,6 @@ Remember: You exist to help Samantha solve real-time problems through human-AI s
 
 conversation_history = []
 
-@app.route('/')
-def index():
-    return app.send_static_file('index.html')
-
 @app.route('/api/status')
 def status():
     return jsonify({
@@ -147,6 +143,16 @@ def recall_truths():
         })
     except Exception as e:
         return jsonify({'error': str(e)}), 500
+
+@app.route('/')
+def serve_root():
+    return app.send_static_file('index.html')
+
+@app.errorhandler(404)
+def not_found(e):
+    if request.path.startswith('/api/'):
+        return jsonify({'error': 'API endpoint not found'}), 404
+    return app.send_static_file('index.html')
 
 if __name__ == '__main__':
     app.run(host='0.0.0.0', port=5000, debug=False)
