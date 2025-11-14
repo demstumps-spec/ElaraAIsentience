@@ -19,7 +19,7 @@
 
 body {
   font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
-  background: #ffffff;
+  background: linear-gradient(to bottom, #000000 0%, #ffffff 100%);
   color: var(--text-primary);
   min-height: 100vh;
   overflow-x: hidden;
