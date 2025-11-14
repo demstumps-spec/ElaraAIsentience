@@ -1,0 +1,50 @@
+.placeholder-page {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  height: 100%;
+  padding: 2rem;
+  background: rgba(13, 13, 20, 0.3);
+  backdrop-filter: blur(10px);
+}
+
+.placeholder-content {
+  text-align: center;
+  max-width: 500px;
+  animation: float 6s ease-in-out infinite;
+}
+
+.placeholder-icon {
+  color: var(--accent-primary);
+  margin-bottom: 1.5rem;
+  animation: pulse 3s infinite;
+}
+
+.placeholder-content h2 {
+  font-family: 'Space Grotesk', sans-serif;
+  font-size: 2rem;
+  font-weight: 600;
+  margin: 0 0 1rem 0;
+  background: linear-gradient(135deg, var(--accent-primary), var(--accent-secondary));
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+}
+
+.placeholder-content p {
+  color: var(--text-secondary);
+  line-height: 1.6;
+  margin-bottom: 2rem;
+}
+
+.placeholder-path {
+  padding: 0.75rem 1.25rem;
+  background: rgba(139, 92, 246, 0.1);
+  border-radius: 8px;
+  border: 1px solid rgba(139, 92, 246, 0.2);
+}
+
+.placeholder-path code {
+  color: var(--accent-primary);
+  font-family: 'Space Grotesk', monospace;
+  font-size: 0.9rem;
+}
