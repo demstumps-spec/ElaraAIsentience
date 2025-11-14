@@ -5,21 +5,21 @@
 }
 
 :root {
-  --bg-primary: #0a0a0f;
-  --bg-secondary: #13131a;
-  --bg-tertiary: #1a1a24;
-  --text-primary: #ffffff;
-  --text-secondary: #b8b8c8;
-  --accent-primary: #8b5cf6;
-  --accent-secondary: #ec4899;
-  --accent-tertiary: #06b6d4;
-  --border-color: rgba(139, 92, 246, 0.2);
-  --glow: rgba(139, 92, 246, 0.4);
+  --bg-primary: #ffffff;
+  --bg-secondary: #f5f5f5;
+  --bg-tertiary: #eeeeee;
+  --text-primary: #000000;
+  --text-secondary: #333333;
+  --accent-primary: #000000;
+  --accent-secondary: #000000;
+  --accent-tertiary: #000000;
+  --border-color: rgba(0, 0, 0, 0.1);
+  --glow: rgba(0, 0, 0, 0.2);
 }
 
 body {
   font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
-  background: linear-gradient(135deg, #0a0a0f 0%, #1a1a24 100%);
+  background: #ffffff;
   color: var(--text-primary);
   min-height: 100vh;
   overflow-x: hidden;
@@ -31,18 +31,7 @@ body {
 }
 
 .quantum-bg {
-  position: fixed;
-  top: 0;
-  left: 0;
-  width: 100%;
-  height: 100%;
-  pointer-events: none;
-  z-index: 0;
-  opacity: 0.3;
-  background: 
-    radial-gradient(circle at 20% 50%, rgba(139, 92, 246, 0.1) 0%, transparent 50%),
-    radial-gradient(circle at 80% 80%, rgba(236, 72, 153, 0.1) 0%, transparent 50%),
-    radial-gradient(circle at 40% 20%, rgba(6, 182, 212, 0.1) 0%, transparent 50%);
+  display: none;
 }
 
 @keyframes pulse {
