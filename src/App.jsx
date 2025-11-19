@@ -9,6 +9,11 @@ import { SettingsPage } from './pages/SettingsPage'
 import { CompliancePage } from './pages/CompliancePage'
 import { PlaceholderPage } from './pages/PlaceholderPage'
 import LoginPage from './pages/LoginPage'
+import ContactsPage from './pages/ContactsPage'
+import WebSearchPage from './pages/WebSearchPage'
+import ImageGenPage from './pages/ImageGenPage'
+import MathPage from './pages/MathPage'
+import EmailPage from './pages/EmailPage'
 import ProtectedRoute from './components/ProtectedRoute'
 import { useAuth } from './hooks/useAuth'
 import { useState, useEffect } from 'react'
@@ -129,8 +134,8 @@ function AppContent() {
             
             {/* MENU Routes - Protected */}
             <Route path="/docs" element={<ProtectedRoute><PlaceholderPage title="Documentation" description="Access Elara's complete documentation and user guides" /></ProtectedRoute>} />
-            <Route path="/emails" element={<ProtectedRoute><PlaceholderPage title="Emails" description="Manage your email communications through Elara" /></ProtectedRoute>} />
-            <Route path="/contacts" element={<ProtectedRoute><PlaceholderPage title="Contacts" description="Your contact management system" /></ProtectedRoute>} />
+            <Route path="/emails" element={<ProtectedRoute><EmailPage /></ProtectedRoute>} />
+            <Route path="/contacts" element={<ProtectedRoute><ContactsPage /></ProtectedRoute>} />
             <Route path="/apps" element={<ProtectedRoute><PlaceholderPage title="Apps" description="Integrated applications: Facebook, Messenger, TextNow, Google, Gmail, and more" /></ProtectedRoute>} />
             <Route path="/tasks" element={<ProtectedRoute><TasksPage /></ProtectedRoute>} />
             <Route path="/alarms" element={<ProtectedRoute><PlaceholderPage title="Alarms" description="Set and manage alarms and reminders" /></ProtectedRoute>} />
@@ -138,8 +143,10 @@ function AppContent() {
             <Route path="/ideas" element={<ProtectedRoute><PlaceholderPage title="Ideas" description="Capture and organize your innovative ideas" /></ProtectedRoute>} />
             <Route path="/projects" element={<ProtectedRoute><PlaceholderPage title="Projects" description="Track and manage your projects" /></ProtectedRoute>} />
             <Route path="/studies" element={<ProtectedRoute><PlaceholderPage title="Studies" description="Research materials and study resources" /></ProtectedRoute>} />
-            <Route path="/image-gen" element={<ProtectedRoute><PlaceholderPage title="Image Generation" description="Generate images using AI from text prompts" /></ProtectedRoute>} />
+            <Route path="/web-search" element={<ProtectedRoute><WebSearchPage /></ProtectedRoute>} />
+            <Route path="/image-gen" element={<ProtectedRoute><ImageGenPage /></ProtectedRoute>} />
             <Route path="/video-gen" element={<ProtectedRoute><PlaceholderPage title="Video Generation" description="Create videos using AI technology" /></ProtectedRoute>} />
+            <Route path="/math" element={<ProtectedRoute><MathPage /></ProtectedRoute>} />
             
             {/* ELARAS Routes - Protected */}
             <Route path="/elara/biology" element={<ProtectedRoute><BiologyPage /></ProtectedRoute>} />

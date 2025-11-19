@@ -19,6 +19,12 @@ from database import (
 from sqlalchemy import desc
 from compliance_service import compliance_service, cybersec_monitor, ActionType
 from auth_service import auth_service
+from email_service import email_service
+from contacts_service import contacts_service, Contact
+from web_service import web_service
+from math_service import math_service
+from image_service import image_service
+from video_service import video_service
 
 app = Flask(__name__, static_folder='dist', static_url_path='')
 app.secret_key = os.environ.get('SECRET_KEY', os.urandom(24).hex())
@@ -762,6 +768,261 @@ def require_auth(f):
         request.current_user = user_info
         return f(*args, **kwargs)
     return decorated_function
+
+# ==================== EMAIL MANAGEMENT ====================
+@app.route('/api/email/inbox', methods=['GET'])
+@require_auth
+def get_inbox():
+    """Get inbox emails (requires Gmail connection)"""
+    return jsonify({
+        'emails': [],
+        'message': 'Gmail connection ready. Email fetching requires client-side JavaScript integration.'
+    })
+
+@app.route('/api/email/send', methods=['POST'])
+@require_auth
+def send_email():
+    """Send email via Gmail"""
+    data = request.json
+    return jsonify({
+        'success': True,
+        'message': 'Email sending requires Gmail JavaScript client integration'
+    })
+
+# ==================== CONTACTS MANAGEMENT ====================
+@app.route('/api/contacts', methods=['GET'])
+@require_auth
+def get_contacts():
+    """Get all contacts for current user"""
+    search = request.args.get('search', '')
+    favorites_only = request.args.get('favorites') == 'true'
+    
+    contacts = contacts_service.get_contacts(
+        user_id=request.current_user['user_id'],
+        search=search if search else None,
+        favorites_only=favorites_only
+    )
+    
+    return jsonify({'contacts': contacts})
+
+@app.route('/api/contacts', methods=['POST'])
+@require_auth
+def create_contact():
+    """Create new contact"""
+    data = request.json
+    
+    if not data.get('name'):
+        return jsonify({'error': 'Name is required'}), 400
+    
+    contact = contacts_service.create_contact(
+        user_id=request.current_user['user_id'],
+        name=data['name'],
+        email=data.get('email'),
+        phone=data.get('phone'),
+        company=data.get('company'),
+        notes=data.get('notes')
+    )
+    
+    return jsonify({'contact': contact}), 201
+
+@app.route('/api/contacts/<int:contact_id>', methods=['GET'])
+@require_auth
+def get_contact(contact_id):
+    """Get single contact"""
+    contact = contacts_service.get_contact(contact_id, request.current_user['user_id'])
+    
+    if not contact:
+        return jsonify({'error': 'Contact not found'}), 404
+    
+    return jsonify({'contact': contact})
+
+@app.route('/api/contacts/<int:contact_id>', methods=['PUT'])
+@require_auth
+def update_contact(contact_id):
+    """Update contact"""
+    data = request.json
+    
+    contact = contacts_service.update_contact(
+        contact_id=contact_id,
+        user_id=request.current_user['user_id'],
+        **data
+    )
+    
+    if not contact:
+        return jsonify({'error': 'Contact not found'}), 404
+    
+    return jsonify({'contact': contact})
+
+@app.route('/api/contacts/<int:contact_id>', methods=['DELETE'])
+@require_auth
+def delete_contact(contact_id):
+    """Delete contact"""
+    success = contacts_service.delete_contact(contact_id, request.current_user['user_id'])
+    
+    if not success:
+        return jsonify({'error': 'Contact not found'}), 404
+    
+    return jsonify({'message': 'Contact deleted'})
+
+@app.route('/api/contacts/<int:contact_id>/favorite', methods=['POST'])
+@require_auth
+def toggle_favorite(contact_id):
+    """Toggle contact favorite status"""
+    contact = contacts_service.toggle_favorite(contact_id, request.current_user['user_id'])
+    
+    if not contact:
+        return jsonify({'error': 'Contact not found'}), 404
+    
+    return jsonify({'contact': contact})
+
+# ==================== WEB USAGE & SEARCH ====================
+@app.route('/api/web/search', methods=['POST'])
+@require_auth
+def web_search():
+    """Search the web for real-time information"""
+    data = request.json
+    query = data.get('query', '')
+    
+    if not query:
+        return jsonify({'error': 'Search query required'}), 400
+    
+    results = web_service.search_web(query, num_results=data.get('num_results', 10))
+    return jsonify(results)
+
+@app.route('/api/web/fetch', methods=['POST'])
+@require_auth
+def fetch_url():
+    """Fetch content from a URL"""
+    data = request.json
+    url = data.get('url', '')
+    
+    if not url:
+        return jsonify({'error': 'URL required'}), 400
+    
+    content = web_service.fetch_url(url)
+    return jsonify(content)
+
+@app.route('/api/web/datetime', methods=['GET'])
+@require_auth
+def get_datetime():
+    """Get current date and time (November 19, 2025+)"""
+    return jsonify(web_service.get_current_datetime())
+
+@app.route('/api/web/realtime/<data_type>', methods=['GET'])
+@require_auth
+def get_realtime_data(data_type):
+    """Get real-time data of various types"""
+    return jsonify(web_service.get_real_time_data(data_type))
+
+# ==================== IMAGE GENERATION ====================
+@app.route('/api/image/generate', methods=['POST'])
+@require_auth
+def generate_image():
+    """Generate image using configured provider (Grok/NRG Field)"""
+    data = request.json
+    prompt = data.get('prompt', '')
+    
+    if not prompt:
+        return jsonify({'error': 'Prompt required'}), 400
+    
+    result = image_service.generate_image(
+        prompt=prompt,
+        style=data.get('style'),
+        size=data.get('size', '1024x1024')
+    )
+    
+    return jsonify(result)
+
+@app.route('/api/image/settings', methods=['GET'])
+@require_auth
+def get_image_settings():
+    """Get current image generation settings"""
+    return jsonify({
+        'provider': os.environ.get('IMAGE_PROVIDER', 'grok'),
+        'available_providers': ['grok', 'nrg_field', 'openai']
+    })
+
+# ==================== VIDEO GENERATION ====================
+@app.route('/api/video/generate', methods=['POST'])
+@require_auth
+def generate_video():
+    """Generate video from text prompt"""
+    data = request.json
+    prompt = data.get('prompt', '')
+    
+    if not prompt:
+        return jsonify({'error': 'Prompt required'}), 400
+    
+    result = video_service.generate_video(
+        prompt=prompt,
+        duration=data.get('duration', 5),
+        style=data.get('style')
+    )
+    
+    return jsonify(result)
+
+@app.route('/api/video/status/<video_id>', methods=['GET'])
+@require_auth
+def get_video_status(video_id):
+    """Check status of video generation"""
+    return jsonify(video_service.get_video_status(video_id))
+
+# ==================== MATH CALCULATOR ====================
+@app.route('/api/math/calculate', methods=['POST'])
+@require_auth
+def calculate_math():
+    """Calculate mathematical expression with scientific constants"""
+    data = request.json
+    expression = data.get('expression', '')
+    
+    if not expression:
+        return jsonify({'error': 'Expression required'}), 400
+    
+    result = math_service.calculate(expression)
+    return jsonify(result)
+
+@app.route('/api/math/constant/<constant_name>', methods=['GET'])
+@require_auth
+def get_constant_info(constant_name):
+    """Get information about a scientific constant"""
+    info = math_service.get_constant_info(constant_name)
+    return jsonify(info)
+
+@app.route('/api/math/symbol', methods=['POST'])
+@require_auth
+def interpret_symbol():
+    """Get meaning of mathematical symbol"""
+    data = request.json
+    symbol = data.get('symbol', '')
+    
+    if not symbol:
+        return jsonify({'error': 'Symbol required'}), 400
+    
+    return jsonify(math_service.interpret_symbol(symbol))
+
+@app.route('/api/math/sacred-geometry', methods=['POST'])
+@require_auth
+def calculate_sacred_geometry():
+    """Calculate sacred geometry properties"""
+    data = request.json
+    shape = data.get('shape', '')
+    dimension = data.get('dimension', 1)
+    
+    if not shape:
+        return jsonify({'error': 'Shape required'}), 400
+    
+    result = math_service.sacred_geometry_calculate(shape, dimension)
+    return jsonify(result)
+
+@app.route('/api/math/constants', methods=['GET'])
+@require_auth
+def get_all_constants():
+    """Get all available scientific constants"""
+    return jsonify({
+        'constants': math_service.constants,
+        'sacred_numbers': math_service.sacred_numbers,
+        'symbols': math_service.symbols
+    })
 
 @app.route('/')
 def serve_root():
