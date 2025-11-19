@@ -10,8 +10,12 @@ from butterfly import Butterfly
 from dna_body import DNABody
 from soul_body import SoulBody
 from neural_body import NeuralBody
-from database import get_db, is_db_available, Task, Project, Setting, ActivityLog, Journal, VoiceSettings
+from database import (
+    get_db, is_db_available, Task, Project, Setting, ActivityLog, Journal, VoiceSettings,
+    ComplianceEvent, PolicyRule, ThreatEntity, LegalKnowledge
+)
 from sqlalchemy import desc
+from compliance_service import compliance_service, cybersec_monitor, ActionType
 
 app = Flask(__name__, static_folder='dist', static_url_path='')
 CORS(app)
@@ -139,6 +143,78 @@ def chat():
         if not user_message:
             return jsonify({'error': 'No message provided'}), 400
         
+        # Get request metadata
+        request_data = {
+            "ip_address": request.remote_addr,
+            "user_id": data.get("user_id", "anonymous"),
+            "content": user_message
+        }
+        
+        # Check cybersecurity threats
+        is_safe, security_reason = cybersec_monitor.check_request_safety(request_data)
+        if not is_safe:
+            # Log security event
+            if is_db_available():
+                with get_db() as db:
+                    compliance_event = ComplianceEvent(
+                        event_id=f"sec_{datetime.now().timestamp()}",
+                        user_id=request_data["user_id"],
+                        request_content=user_message[:500],  # Truncate for storage
+                        category="security_threat",
+                        action_taken="block",
+                        reason=security_reason,
+                        ip_address=request_data["ip_address"]
+                    )
+                    db.add(compliance_event)
+            
+            return jsonify({
+                'error': 'Request blocked for security reasons',
+                'reason': security_reason
+            }), 403
+        
+        # Check content compliance
+        action, category, reason = compliance_service.classify_content(
+            user_message,
+            context={"purpose": data.get("purpose")}
+        )
+        
+        # Log compliance event
+        if is_db_available() and category:
+            with get_db() as db:
+                event_log = compliance_service.log_compliance_event({
+                    "user_id": request_data["user_id"],
+                    "action": action.value,
+                    "category": category.value if category else None,
+                    "reason": reason
+                })
+                
+                compliance_event = ComplianceEvent(
+                    event_id=f"comp_{datetime.now().timestamp()}",
+                    user_id=request_data["user_id"],
+                    request_content=user_message[:500],
+                    category=category.value if category else None,
+                    action_taken=action.value,
+                    reason=reason,
+                    ip_address=request_data["ip_address"]
+                )
+                db.add(compliance_event)
+        
+        # Handle different actions
+        if action == ActionType.BLOCK:
+            return jsonify({
+                'error': 'Content blocked for safety reasons',
+                'category': category.value if category else 'unknown',
+                'message': 'I cannot process this request as it may contain harmful content. If you have legitimate educational or safety questions, please rephrase them clearly.'
+            }), 400
+        
+        elif action == ActionType.WARN:
+            # Process with caution
+            user_message = f"[CAUTION: {reason}] {user_message}"
+        
+        elif action == ActionType.EDUCATE:
+            # Add educational context
+            user_message = f"[EDUCATIONAL CONTEXT] {user_message}"
+        
         conversation_history.append({
             "role": "user",
             "content": user_message
@@ -155,6 +231,9 @@ def chat():
         )
         
         assistant_message = response.content[0].text
+        
+        # Sanitize response
+        assistant_message = compliance_service.sanitize_response(assistant_message, category)
         
         conversation_history.append({
             "role": "assistant",
@@ -447,6 +526,97 @@ def journals():
             db.add(new_journal)
             db.flush()
             return jsonify({'id': new_journal.id, 'message': 'Journal entry created'}), 201
+
+@app.route('/api/compliance-events', methods=['GET'])
+def get_compliance_events():
+    """Get compliance events for monitoring"""
+    if not is_db_available():
+        return jsonify({'error': 'Database not configured'}), 503
+    
+    with get_db() as db:
+        limit = request.args.get('limit', 100, type=int)
+        events = db.query(ComplianceEvent).order_by(desc(ComplianceEvent.timestamp)).limit(limit).all()
+        return jsonify([{
+            'id': event.id,
+            'event_id': event.event_id,
+            'user_id': event.user_id,
+            'category': event.category,
+            'action_taken': event.action_taken,
+            'severity': event.severity,
+            'reason': event.reason,
+            'timestamp': event.timestamp.isoformat(),
+            'ip_address': event.ip_address
+        } for event in events])
+
+@app.route('/api/legal-knowledge', methods=['GET', 'POST'])
+def legal_knowledge():
+    """Manage legal knowledge base"""
+    if not is_db_available():
+        return jsonify({'error': 'Database not configured'}), 503
+    
+    if request.method == 'GET':
+        with get_db() as db:
+            laws = db.query(LegalKnowledge).all()
+            return jsonify([{
+                'id': law.id,
+                'law_code': law.law_code,
+                'name': law.name,
+                'jurisdiction': law.jurisdiction,
+                'category': law.category,
+                'key_principles': law.key_principles,
+                'penalties': law.penalties,
+                'effective_date': law.effective_date.isoformat() if law.effective_date else None,
+                'last_updated': law.last_updated.isoformat(),
+                'source_url': law.source_url
+            } for law in laws])
+    else:
+        data = request.json
+        with get_db() as db:
+            new_law = LegalKnowledge(
+                law_code=data.get('law_code'),
+                name=data.get('name'),
+                jurisdiction=data.get('jurisdiction'),
+                category=data.get('category'),
+                key_principles=json.dumps(data.get('key_principles', [])),
+                penalties=data.get('penalties'),
+                effective_date=datetime.fromisoformat(data['effective_date']) if data.get('effective_date') else None,
+                source_url=data.get('source_url')
+            )
+            db.add(new_law)
+            return jsonify({'message': 'Legal knowledge added'}), 201
+
+@app.route('/api/threat-entities', methods=['GET', 'POST'])
+def threat_entities():
+    """Manage threat entity tracking"""
+    if not is_db_available():
+        return jsonify({'error': 'Database not configured'}), 503
+    
+    if request.method == 'GET':
+        with get_db() as db:
+            threats = db.query(ThreatEntity).filter_by(active=True).all()
+            return jsonify([{
+                'id': threat.id,
+                'entity_type': threat.entity_type,
+                'indicator': threat.indicator,
+                'confidence': threat.confidence,
+                'source': threat.source,
+                'first_seen': threat.first_seen.isoformat(),
+                'last_seen': threat.last_seen.isoformat(),
+                'active': threat.active,
+                'notes': threat.notes
+            } for threat in threats])
+    else:
+        data = request.json
+        with get_db() as db:
+            new_threat = ThreatEntity(
+                entity_type=data.get('entity_type'),
+                indicator=data.get('indicator'),
+                confidence=data.get('confidence', 0.5),
+                source=data.get('source'),
+                notes=data.get('notes')
+            )
+            db.add(new_threat)
+            return jsonify({'message': 'Threat entity added'}), 201
 
 @app.route('/api/activity-logs', methods=['GET', 'POST'])
 def activity_logs():
