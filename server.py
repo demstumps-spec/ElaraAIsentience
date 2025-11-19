@@ -1,10 +1,12 @@
 import os
 import sys
-from flask import Flask, request, jsonify
+from flask import Flask, request, jsonify, session
 from flask_cors import CORS
+from flask_login import LoginManager, login_user, logout_user, login_required, current_user
 from anthropic import Anthropic
 import json
-from datetime import datetime
+from datetime import datetime, timedelta
+from functools import wraps
 
 from butterfly import Butterfly
 from dna_body import DNABody
@@ -12,13 +14,17 @@ from soul_body import SoulBody
 from neural_body import NeuralBody
 from database import (
     get_db, is_db_available, Task, Project, Setting, ActivityLog, Journal, VoiceSettings,
-    ComplianceEvent, PolicyRule, ThreatEntity, LegalKnowledge
+    ComplianceEvent, PolicyRule, ThreatEntity, LegalKnowledge, User
 )
 from sqlalchemy import desc
 from compliance_service import compliance_service, cybersec_monitor, ActionType
+from auth_service import auth_service
 
 app = Flask(__name__, static_folder='dist', static_url_path='')
-CORS(app)
+app.secret_key = os.environ.get('SECRET_KEY', os.urandom(24).hex())
+app.config['SESSION_TYPE'] = 'filesystem'
+app.config['PERMANENT_SESSION_LIFETIME'] = timedelta(hours=24)
+CORS(app, supports_credentials=True)
 
 anthropic_key = os.environ.get('ANTHROPIC_API_KEY')
 if not anthropic_key:
@@ -644,6 +650,111 @@ def activity_logs():
             )
             db.add(new_log)
             return jsonify({'message': 'Activity logged'}), 201
+
+# Authentication endpoints
+@app.route('/api/auth/register', methods=['POST'])
+def register():
+    """Create new user account"""
+    data = request.json
+    
+    # Validate required fields
+    required = ['username', 'email', 'password', 'full_name', 'birth_date']
+    for field in required:
+        if not data.get(field):
+            return jsonify({'error': f'{field} is required'}), 400
+    
+    # Create user
+    user, error = auth_service.create_user(
+        username=data['username'],
+        email=data['email'],
+        password=data['password'],
+        full_name=data['full_name'],
+        birth_date=data['birth_date']
+    )
+    
+    if error:
+        return jsonify({'error': error}), 400
+    
+    # Auto-login after registration
+    result, _ = auth_service.login(data['username'], data['password'])
+    
+    return jsonify({
+        'message': 'Registration successful',
+        'user': result
+    }), 201
+
+@app.route('/api/auth/login', methods=['POST'])
+def login():
+    """Authenticate user and create session"""
+    data = request.json
+    
+    if not data.get('username') or not data.get('password'):
+        return jsonify({'error': 'Username and password required'}), 400
+    
+    result, error = auth_service.login(
+        username=data['username'],
+        password=data['password']
+    )
+    
+    if error:
+        return jsonify({'error': error}), 401
+    
+    return jsonify({
+        'message': 'Login successful',
+        'user': result
+    })
+
+@app.route('/api/auth/logout', methods=['POST'])
+def logout():
+    """End user session"""
+    auth_service.logout()
+    return jsonify({'message': 'Logged out successfully'})
+
+@app.route('/api/auth/session', methods=['GET'])
+def check_session():
+    """Check if user is authenticated"""
+    user_info = auth_service.verify_session()
+    
+    if not user_info:
+        return jsonify({'authenticated': False}), 401
+    
+    return jsonify({
+        'authenticated': True,
+        'user': user_info
+    })
+
+@app.route('/api/auth/change-password', methods=['POST'])
+def change_password():
+    """Change user password"""
+    user_info = auth_service.verify_session()
+    if not user_info:
+        return jsonify({'error': 'Not authenticated'}), 401
+    
+    data = request.json
+    if not data.get('old_password') or not data.get('new_password'):
+        return jsonify({'error': 'Old and new passwords required'}), 400
+    
+    success, message = auth_service.change_password(
+        user_id=user_info['user_id'],
+        old_password=data['old_password'],
+        new_password=data['new_password']
+    )
+    
+    if not success:
+        return jsonify({'error': message}), 400
+    
+    return jsonify({'message': message})
+
+# Protected route decorator
+def require_auth(f):
+    @wraps(f)
+    def decorated_function(*args, **kwargs):
+        user_info = auth_service.verify_session()
+        if not user_info:
+            return jsonify({'error': 'Authentication required'}), 401
+        request.current_user = user_info
+        return f(*args, **kwargs)
+    return decorated_function
 
 @app.route('/')
 def serve_root():
