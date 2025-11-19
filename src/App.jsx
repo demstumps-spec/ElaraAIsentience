@@ -6,6 +6,7 @@ import { JournalsPage } from './pages/JournalsPage'
 import { ActivityLogsPage } from './pages/ActivityLogsPage'
 import { TasksPage } from './pages/TasksPage'
 import { SettingsPage } from './pages/SettingsPage'
+import { CompliancePage } from './pages/CompliancePage'
 import { PlaceholderPage } from './pages/PlaceholderPage'
 import { useState, useEffect } from 'react'
 import './App.css'
@@ -96,6 +97,7 @@ function App() {
               
               {/* USER Routes */}
               <Route path="/settings" element={<SettingsPage />} />
+              <Route path="/compliance" element={<CompliancePage />} />
               <Route path="/user-settings" element={<PlaceholderPage title="User Settings" description="Customize your personal preferences and information" />} />
               
               {/* EXTRAS Routes */}

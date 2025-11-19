@@ -104,6 +104,62 @@ class VoiceSettings(Base):
     conversation_mode = Column(Boolean, default=False)
     updated_at = Column(DateTime, default=datetime.utcnow, onupdate=datetime.utcnow)
 
+class PolicyRule(Base):
+    __tablename__ = 'policy_rules'
+    
+    id = Column(Integer, primary_key=True, index=True)
+    category = Column(String(50), nullable=False)
+    pattern = Column(Text, nullable=False)
+    action = Column(String(20), nullable=False)  # allow, warn, block, educate
+    severity = Column(Integer, default=1)  # 1-5 scale
+    description = Column(Text, nullable=True)
+    jurisdiction = Column(String(50), nullable=True)
+    active = Column(Boolean, default=True)
+    created_at = Column(DateTime, default=datetime.utcnow)
+    updated_at = Column(DateTime, default=datetime.utcnow, onupdate=datetime.utcnow)
+
+class ComplianceEvent(Base):
+    __tablename__ = 'compliance_events'
+    
+    id = Column(Integer, primary_key=True, index=True)
+    event_id = Column(String(32), unique=True, index=True)
+    user_id = Column(String(100), nullable=True)
+    request_content = Column(Text, nullable=False)
+    category = Column(String(50), nullable=True)
+    action_taken = Column(String(20), nullable=False)  # allow, warn, block, educate
+    severity = Column(Integer, nullable=True)
+    reason = Column(Text, nullable=True)
+    response_modified = Column(Boolean, default=False)
+    timestamp = Column(DateTime, default=datetime.utcnow, index=True)
+    ip_address = Column(String(45), nullable=True)
+    
+class ThreatEntity(Base):
+    __tablename__ = 'threat_entities'
+    
+    id = Column(Integer, primary_key=True, index=True)
+    entity_type = Column(String(50), nullable=False)  # ip, domain, pattern, user
+    indicator = Column(String(500), nullable=False, unique=True)
+    confidence = Column(Float, default=0.5)  # 0.0-1.0
+    source = Column(String(100), nullable=True)  # Where threat intel came from
+    first_seen = Column(DateTime, default=datetime.utcnow)
+    last_seen = Column(DateTime, default=datetime.utcnow)
+    active = Column(Boolean, default=True)
+    notes = Column(Text, nullable=True)
+
+class LegalKnowledge(Base):
+    __tablename__ = 'legal_knowledge'
+    
+    id = Column(Integer, primary_key=True, index=True)
+    law_code = Column(String(50), unique=True, nullable=False)  # e.g., GDPR, COPPA
+    name = Column(String(200), nullable=False)
+    jurisdiction = Column(String(100), nullable=False)
+    category = Column(String(50), nullable=False)  # privacy, content, security
+    key_principles = Column(Text, nullable=True)  # JSON array
+    penalties = Column(Text, nullable=True)
+    effective_date = Column(DateTime, nullable=True)
+    last_updated = Column(DateTime, default=datetime.utcnow)
+    source_url = Column(String(500), nullable=True)
+
 def init_db():
     """Initialize database tables"""
     if not engine:

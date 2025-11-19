@@ -3,7 +3,7 @@ import {
   BookOpen, Lightbulb, Briefcase, GraduationCap, Image, Video,
   Heart, Brain, Smile, Sparkles, FlaskConical, Zap,
   TrendingUp, Calendar, BookMarked, Database, Activity, Eye,
-  Settings, User, AlertTriangle
+  Settings, User, AlertTriangle, Shield
 } from 'lucide-react'
 
 export const navigationConfig = [
@@ -45,6 +45,7 @@ export const navigationConfig = [
     group: 'USER',
     items: [
       { id: 'settings', label: 'Settings', icon: Settings, route: '/settings' },
+      { id: 'compliance', label: 'Compliance', icon: Shield, route: '/compliance' },
       { id: 'user-settings', label: 'User Settings', icon: User, route: '/user-settings' }
     ]
   },
