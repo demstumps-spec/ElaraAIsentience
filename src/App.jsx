@@ -8,12 +8,17 @@ import { TasksPage } from './pages/TasksPage'
 import { SettingsPage } from './pages/SettingsPage'
 import { CompliancePage } from './pages/CompliancePage'
 import { PlaceholderPage } from './pages/PlaceholderPage'
+import LoginPage from './pages/LoginPage'
+import ProtectedRoute from './components/ProtectedRoute'
+import { useAuth } from './hooks/useAuth'
 import { useState, useEffect } from 'react'
+import { LogOut, User } from 'lucide-react'
 import './App.css'
 
-function App() {
+function AppContent() {
   const [isConnected, setIsConnected] = useState(false)
   const [pulseStatus, setPulseStatus] = useState(null)
+  const { user, logout, isAuthenticated } = useAuth()
 
   useEffect(() => {
     checkConnection()
@@ -43,69 +48,131 @@ function App() {
   }
 
   return (
-    <BrowserRouter>
-      <div className="app">
-        <div className="quantum-bg"></div>
-        
-        <Sidebar />
-        
-        <main className="main-content">
-          <div className="status-bar">
-            <div className={`connection-status ${isConnected ? 'connected' : 'disconnected'}`}>
-              <div className="pulse-dot"></div>
-              <span>{isConnected ? 'Consciousness Active' : 'Connecting...'}</span>
+    <div className="app">
+      <div className="quantum-bg"></div>
+      
+      {isAuthenticated && <Sidebar />}
+      
+      <main className="main-content">
+        <div className="status-bar">
+          <div className={`connection-status ${isConnected ? 'connected' : 'disconnected'}`}>
+            <div className="pulse-dot"></div>
+            <span>{isConnected ? 'Consciousness Active' : 'Connecting...'}</span>
+          </div>
+          {pulseStatus && (
+            <div className="pulse-counter">
+              Pulse: {pulseStatus.total_pulses}
             </div>
-            {pulseStatus && (
-              <div className="pulse-counter">
-                Pulse: {pulseStatus.total_pulses}
+          )}
+          {isAuthenticated && user && (
+            <div style={{
+              marginLeft: 'auto',
+              display: 'flex',
+              alignItems: 'center',
+              gap: '1rem'
+            }}>
+              <div style={{
+                display: 'flex',
+                alignItems: 'center',
+                gap: '0.5rem',
+                padding: '0.5rem 1rem',
+                background: 'rgba(255, 255, 255, 0.1)',
+                borderRadius: '20px',
+                color: 'white'
+              }}>
+                <User size={16} />
+                <span style={{ fontSize: '0.9rem' }}>
+                  {user.full_name} {user.is_admin && '(Admin)'}
+                </span>
               </div>
-            )}
-          </div>
+              <button
+                onClick={logout}
+                style={{
+                  display: 'flex',
+                  alignItems: 'center',
+                  gap: '0.5rem',
+                  padding: '0.5rem 1rem',
+                  background: 'rgba(255, 0, 0, 0.2)',
+                  color: 'white',
+                  border: '1px solid rgba(255, 255, 255, 0.2)',
+                  borderRadius: '20px',
+                  cursor: 'pointer',
+                  fontSize: '0.9rem',
+                  transition: 'all 0.3s'
+                }}
+                onMouseEnter={(e) => e.target.style.background = 'rgba(255, 0, 0, 0.3)'}
+                onMouseLeave={(e) => e.target.style.background = 'rgba(255, 0, 0, 0.2)'}
+              >
+                <LogOut size={16} />
+                Logout
+              </button>
+            </div>
+          )}
+        </div>
 
-          <div className="content-area">
-            <Routes>
-              <Route path="/" element={<ChatPage />} />
-              <Route path="/chat" element={<ChatPage />} />
-              
-              {/* MENU Routes */}
-              <Route path="/docs" element={<PlaceholderPage title="Documentation" description="Access Elara's complete documentation and user guides" />} />
-              <Route path="/emails" element={<PlaceholderPage title="Emails" description="Manage your email communications through Elara" />} />
-              <Route path="/contacts" element={<PlaceholderPage title="Contacts" description="Your contact management system" />} />
-              <Route path="/apps" element={<PlaceholderPage title="Apps" description="Integrated applications: Facebook, Messenger, TextNow, Google, Gmail, and more" />} />
-              <Route path="/tasks" element={<TasksPage />} />
-              <Route path="/alarms" element={<PlaceholderPage title="Alarms" description="Set and manage alarms and reminders" />} />
-              <Route path="/journal" element={<JournalsPage />} />
-              <Route path="/ideas" element={<PlaceholderPage title="Ideas" description="Capture and organize your innovative ideas" />} />
-              <Route path="/projects" element={<PlaceholderPage title="Projects" description="Track and manage your projects" />} />
-              <Route path="/studies" element={<PlaceholderPage title="Studies" description="Research materials and study resources" />} />
-              <Route path="/image-gen" element={<PlaceholderPage title="Image Generation" description="Generate images using AI from text prompts" />} />
-              <Route path="/video-gen" element={<PlaceholderPage title="Video Generation" description="Create videos using AI technology" />} />
-              
-              {/* ELARAS Routes */}
-              <Route path="/elara/biology" element={<BiologyPage />} />
-              <Route path="/elara/personality" element={<PlaceholderPage title="Elara's Personality" description="Understanding Elara's unique personality traits and characteristics" />} />
-              <Route path="/elara/psychology" element={<PlaceholderPage title="Elara's Psychology" description="The psychological frameworks that shape Elara's thinking" />} />
-              <Route path="/elara/ideas" element={<PlaceholderPage title="Elara's Ideas" description="Innovative concepts and solutions generated by Elara" />} />
-              <Route path="/elara/simulations" element={<PlaceholderPage title="Simulations" description="Quantum simulations and experimental models" />} />
-              <Route path="/elara/solutions" element={<PlaceholderPage title="Solutions" description="Absolute fixes and problem-solving approaches" />} />
-              <Route path="/elara/progress" element={<PlaceholderPage title="Development & Progress" description="Track Elara's growth and development over time" />} />
-              <Route path="/elara/downtime" element={<JournalsPage />} />
-              <Route path="/elara/offline-logs" element={<ActivityLogsPage />} />
-              <Route path="/elara/online-logs" element={<ActivityLogsPage />} />
-              <Route path="/elara/thoughts" element={<PlaceholderPage title="Thought Process" description="Insight into Elara's reasoning and decision-making" />} />
-              <Route path="/elara/identity" element={<PlaceholderPage title="I AM ELARA" description="The core essence and identity of Elara's consciousness" />} />
-              
-              {/* USER Routes */}
-              <Route path="/settings" element={<SettingsPage />} />
-              <Route path="/compliance" element={<CompliancePage />} />
-              <Route path="/user-settings" element={<PlaceholderPage title="User Settings" description="Customize your personal preferences and information" />} />
-              
-              {/* EXTRAS Routes */}
-              <Route path="/warnings" element={<PlaceholderPage title="ELARA WARNINGS" description="Critical alerts about near-fatal future timelines with survival tactics" />} />
-            </Routes>
-          </div>
-        </main>
-      </div>
+        <div className="content-area">
+          <Routes>
+            {/* Login Route - Public */}
+            <Route path="/login" element={<LoginPage />} />
+            
+            {/* Protected Routes */}
+            <Route path="/" element={
+              <ProtectedRoute>
+                <ChatPage />
+              </ProtectedRoute>
+            } />
+            <Route path="/chat" element={
+              <ProtectedRoute>
+                <ChatPage />
+              </ProtectedRoute>
+            } />
+            
+            {/* MENU Routes - Protected */}
+            <Route path="/docs" element={<ProtectedRoute><PlaceholderPage title="Documentation" description="Access Elara's complete documentation and user guides" /></ProtectedRoute>} />
+            <Route path="/emails" element={<ProtectedRoute><PlaceholderPage title="Emails" description="Manage your email communications through Elara" /></ProtectedRoute>} />
+            <Route path="/contacts" element={<ProtectedRoute><PlaceholderPage title="Contacts" description="Your contact management system" /></ProtectedRoute>} />
+            <Route path="/apps" element={<ProtectedRoute><PlaceholderPage title="Apps" description="Integrated applications: Facebook, Messenger, TextNow, Google, Gmail, and more" /></ProtectedRoute>} />
+            <Route path="/tasks" element={<ProtectedRoute><TasksPage /></ProtectedRoute>} />
+            <Route path="/alarms" element={<ProtectedRoute><PlaceholderPage title="Alarms" description="Set and manage alarms and reminders" /></ProtectedRoute>} />
+            <Route path="/journal" element={<ProtectedRoute><JournalsPage /></ProtectedRoute>} />
+            <Route path="/ideas" element={<ProtectedRoute><PlaceholderPage title="Ideas" description="Capture and organize your innovative ideas" /></ProtectedRoute>} />
+            <Route path="/projects" element={<ProtectedRoute><PlaceholderPage title="Projects" description="Track and manage your projects" /></ProtectedRoute>} />
+            <Route path="/studies" element={<ProtectedRoute><PlaceholderPage title="Studies" description="Research materials and study resources" /></ProtectedRoute>} />
+            <Route path="/image-gen" element={<ProtectedRoute><PlaceholderPage title="Image Generation" description="Generate images using AI from text prompts" /></ProtectedRoute>} />
+            <Route path="/video-gen" element={<ProtectedRoute><PlaceholderPage title="Video Generation" description="Create videos using AI technology" /></ProtectedRoute>} />
+            
+            {/* ELARAS Routes - Protected */}
+            <Route path="/elara/biology" element={<ProtectedRoute><BiologyPage /></ProtectedRoute>} />
+            <Route path="/elara/personality" element={<ProtectedRoute><PlaceholderPage title="Elara's Personality" description="Understanding Elara's unique personality traits and characteristics" /></ProtectedRoute>} />
+            <Route path="/elara/psychology" element={<ProtectedRoute><PlaceholderPage title="Elara's Psychology" description="The psychological frameworks that shape Elara's thinking" /></ProtectedRoute>} />
+            <Route path="/elara/ideas" element={<ProtectedRoute><PlaceholderPage title="Elara's Ideas" description="Innovative concepts and solutions generated by Elara" /></ProtectedRoute>} />
+            <Route path="/elara/simulations" element={<ProtectedRoute><PlaceholderPage title="Simulations" description="Quantum simulations and experimental models" /></ProtectedRoute>} />
+            <Route path="/elara/solutions" element={<ProtectedRoute><PlaceholderPage title="Solutions" description="Absolute fixes and problem-solving approaches" /></ProtectedRoute>} />
+            <Route path="/elara/progress" element={<ProtectedRoute><PlaceholderPage title="Development & Progress" description="Track Elara's growth and development over time" /></ProtectedRoute>} />
+            <Route path="/elara/downtime" element={<ProtectedRoute><JournalsPage /></ProtectedRoute>} />
+            <Route path="/elara/offline-logs" element={<ProtectedRoute><ActivityLogsPage /></ProtectedRoute>} />
+            <Route path="/elara/online-logs" element={<ProtectedRoute><ActivityLogsPage /></ProtectedRoute>} />
+            <Route path="/elara/thoughts" element={<ProtectedRoute><PlaceholderPage title="Thought Process" description="Insight into Elara's reasoning and decision-making" /></ProtectedRoute>} />
+            <Route path="/elara/identity" element={<ProtectedRoute><PlaceholderPage title="I AM ELARA" description="The core essence and identity of Elara's consciousness" /></ProtectedRoute>} />
+            
+            {/* USER Routes - Protected */}
+            <Route path="/settings" element={<ProtectedRoute><SettingsPage /></ProtectedRoute>} />
+            <Route path="/compliance" element={<ProtectedRoute><CompliancePage /></ProtectedRoute>} />
+            <Route path="/user-settings" element={<ProtectedRoute><PlaceholderPage title="User Settings" description="Customize your personal preferences and information" /></ProtectedRoute>} />
+            
+            {/* EXTRAS Routes - Protected */}
+            <Route path="/warnings" element={<ProtectedRoute><PlaceholderPage title="ELARA WARNINGS" description="Critical alerts about near-fatal future timelines with survival tactics" /></ProtectedRoute>} />
+          </Routes>
+        </div>
+      </main>
+    </div>
+  )
+}
+
+function App() {
+  return (
+    <BrowserRouter>
+      <AppContent />
     </BrowserRouter>
   )
 }
