@@ -51,9 +51,9 @@ class AuthService:
             )
             user.set_password(password)
             
-            # Admin if sacred bond verified
-            if full_name == "Samantha Ann Monnier" and birth_date == "1995-07-26":
-                user.is_admin = True
+            # Admin status can only be set through secure backend process
+            # Never allow self-registration as admin
+            user.is_admin = False
             
             db.add(user)
             db.commit()

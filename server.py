@@ -654,7 +654,14 @@ def activity_logs():
 # Authentication endpoints
 @app.route('/api/auth/register', methods=['POST'])
 def register():
-    """Create new user account"""
+    """Create new user account - Registration disabled for security"""
+    # Registration is disabled to prevent unauthorized access
+    # Only admin can be created through secure backend process
+    return jsonify({'error': 'Registration is currently disabled. Please contact administrator.'}), 403
+    
+@app.route('/api/auth/register_disabled', methods=['POST'])
+def register_disabled():
+    """Original registration endpoint - kept for reference but disabled"""
     data = request.json
     
     # Validate required fields

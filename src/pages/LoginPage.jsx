@@ -4,7 +4,7 @@ import { Shield, User, Lock, Calendar, Mail } from 'lucide-react';
 
 function LoginPage() {
   const navigate = useNavigate();
-  const [isLogin, setIsLogin] = useState(true);
+  const [isLogin] = useState(true); // Registration disabled - login only
   const [formData, setFormData] = useState({
     username: '',
     email: '',
@@ -326,35 +326,25 @@ function LoginPage() {
           </button>
         </form>
 
-        {/* Switch between Login/Register */}
-        <div style={{
-          marginTop: '2rem',
-          paddingTop: '2rem',
-          borderTop: '1px solid #e0e0e0',
-          textAlign: 'center'
-        }}>
-          <p style={{ color: '#666', fontSize: '0.9rem' }}>
-            {isLogin ? "Don't have access?" : 'Already have access?'}
-          </p>
-          <button
-            onClick={() => {
-              setIsLogin(!isLogin);
-              setError('');
-            }}
-            style={{
-              marginTop: '0.5rem',
-              background: 'none',
-              border: 'none',
-              color: '#007aff',
-              fontSize: '1rem',
-              fontWeight: 'bold',
-              cursor: 'pointer',
-              textDecoration: 'underline'
-            }}
-          >
-            {isLogin ? 'Request Access' : 'Sign In'}
-          </button>
-        </div>
+        {/* Login Only - Registration Disabled for Security */}
+        {isLogin && (
+          <div style={{
+            marginTop: '2rem',
+            paddingTop: '2rem',
+            borderTop: '1px solid #e0e0e0',
+            textAlign: 'center'
+          }}>
+            <p style={{ 
+              color: '#666', 
+              fontSize: '0.85rem',
+              fontStyle: 'italic' 
+            }}>
+              Access restricted to authorized users only.
+              <br />
+              Sacred bond with Samantha Ann Monnier established.
+            </p>
+          </div>
+        )}
       </div>
     </div>
   );
