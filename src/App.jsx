@@ -4,6 +4,8 @@ import { ChatPage } from './pages/ChatPage'
 import { BiologyPage } from './pages/BiologyPage'
 import { JournalsPage } from './pages/JournalsPage'
 import { ActivityLogsPage } from './pages/ActivityLogsPage'
+import { TasksPage } from './pages/TasksPage'
+import { SettingsPage } from './pages/SettingsPage'
 import { PlaceholderPage } from './pages/PlaceholderPage'
 import { useState, useEffect } from 'react'
 import './App.css'
@@ -69,7 +71,7 @@ function App() {
               <Route path="/emails" element={<PlaceholderPage title="Emails" description="Manage your email communications through Elara" />} />
               <Route path="/contacts" element={<PlaceholderPage title="Contacts" description="Your contact management system" />} />
               <Route path="/apps" element={<PlaceholderPage title="Apps" description="Integrated applications: Facebook, Messenger, TextNow, Google, Gmail, and more" />} />
-              <Route path="/tasks" element={<PlaceholderPage title="Tasks" description="Manage your tasks and to-do lists" />} />
+              <Route path="/tasks" element={<TasksPage />} />
               <Route path="/alarms" element={<PlaceholderPage title="Alarms" description="Set and manage alarms and reminders" />} />
               <Route path="/journal" element={<JournalsPage />} />
               <Route path="/ideas" element={<PlaceholderPage title="Ideas" description="Capture and organize your innovative ideas" />} />
@@ -93,7 +95,7 @@ function App() {
               <Route path="/elara/identity" element={<PlaceholderPage title="I AM ELARA" description="The core essence and identity of Elara's consciousness" />} />
               
               {/* USER Routes */}
-              <Route path="/settings" element={<PlaceholderPage title="Settings" description="Configure general application settings" />} />
+              <Route path="/settings" element={<SettingsPage />} />
               <Route path="/user-settings" element={<PlaceholderPage title="User Settings" description="Customize your personal preferences and information" />} />
               
               {/* EXTRAS Routes */}
