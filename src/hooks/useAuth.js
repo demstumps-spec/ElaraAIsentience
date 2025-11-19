@@ -11,7 +11,7 @@ export function useAuth() {
 
   const checkAuth = async () => {
     try {
-      const response = await fetch('http://localhost:5000/api/auth/session', {
+      const response = await fetch('/api/auth/session', {
         credentials: 'include'
       });
       const data = await response.json();
@@ -36,7 +36,7 @@ export function useAuth() {
 
   const logout = async () => {
     try {
-      await fetch('http://localhost:5000/api/auth/logout', {
+      await fetch('/api/auth/logout', {
         method: 'POST',
         credentials: 'include'
       });
