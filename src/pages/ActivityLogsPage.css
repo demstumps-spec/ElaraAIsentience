@@ -1,0 +1,221 @@
+.activity-logs-page {
+  padding: 2rem;
+  padding-right: 4rem;
+  max-width: 1200px;
+  margin: 0 auto;
+}
+
+.logs-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  margin-bottom: 2rem;
+}
+
+.logs-header .header-icon {
+  width: 40px;
+  height: 40px;
+  color: #f59e0b;
+  margin-bottom: 0.5rem;
+}
+
+.logs-header h1 {
+  font-family: 'Space Grotesk', sans-serif;
+  font-size: 2.25rem;
+  margin: 0 0 0.5rem 0;
+  color: #000000;
+  transition: font-size 0.2s ease;
+}
+
+.logs-header h1:hover {
+  font-size: 2.4rem;
+}
+
+.logs-header p {
+  color: var(--text-secondary);
+  margin: 0;
+}
+
+.export-btn {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.75rem 1.5rem;
+  background: #f59e0b;
+  color: #ffffff;
+  border: none;
+  border-radius: 10px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.3s ease;
+}
+
+.export-btn:hover {
+  background: #d97706;
+  transform: translateY(-2px);
+  box-shadow: 0 4px 12px rgba(245, 158, 11, 0.3);
+}
+
+.logs-controls {
+  margin-bottom: 2rem;
+}
+
+.filter-section {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  padding: 0.75rem 1rem;
+  background: #ffffff;
+  border: 2px solid #000000;
+  border-radius: 10px;
+  width: fit-content;
+}
+
+.filter-section select {
+  border: none;
+  outline: none;
+  font-size: 0.95rem;
+  font-weight: 600;
+  background: transparent;
+  cursor: pointer;
+  color: #000000;
+}
+
+.logs-timeline {
+  position: relative;
+  padding-left: 2rem;
+}
+
+.logs-timeline::before {
+  content: '';
+  position: absolute;
+  left: 0;
+  top: 0;
+  bottom: 0;
+  width: 2px;
+  background: linear-gradient(to bottom, #f59e0b, transparent);
+}
+
+.log-entry {
+  position: relative;
+  margin-bottom: 1.5rem;
+}
+
+.log-marker {
+  position: absolute;
+  left: -2rem;
+  top: 1.5rem;
+  width: 12px;
+  height: 12px;
+  background: #f59e0b;
+  border: 3px solid #ffffff;
+  border-radius: 50%;
+  box-shadow: 0 0 0 2px #f59e0b;
+}
+
+.log-card {
+  background: #ffffff;
+  border: 2px solid #000000;
+  border-radius: 12px;
+  padding: 1.25rem;
+  margin-left: 1rem;
+  transition: all 0.3s ease;
+}
+
+.log-card:hover {
+  transform: translateX(4px);
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
+}
+
+.log-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 0.75rem;
+}
+
+.log-type {
+  padding: 0.25rem 0.75rem;
+  background: rgba(245, 158, 11, 0.1);
+  border: 1px solid #f59e0b;
+  border-radius: 20px;
+  font-size: 0.75rem;
+  font-weight: 600;
+  color: #f59e0b;
+  text-transform: uppercase;
+}
+
+.log-time {
+  font-size: 0.85rem;
+  color: var(--text-secondary);
+}
+
+.log-description {
+  color: #000000;
+  line-height: 1.6;
+}
+
+.log-details {
+  margin-top: 1rem;
+  padding-top: 1rem;
+  border-top: 1px solid rgba(0, 0, 0, 0.1);
+}
+
+.log-details summary {
+  cursor: pointer;
+  font-size: 0.9rem;
+  color: var(--text-secondary);
+  font-weight: 600;
+  user-select: none;
+}
+
+.log-details summary:hover {
+  color: #000000;
+}
+
+.log-details pre {
+  margin-top: 0.75rem;
+  padding: 0.75rem;
+  background: rgba(0, 0, 0, 0.03);
+  border-radius: 6px;
+  font-size: 0.85rem;
+  overflow-x: auto;
+  color: var(--text-secondary);
+}
+
+.empty-state {
+  text-align: center;
+  padding: 4rem 2rem;
+  color: var(--text-secondary);
+}
+
+.empty-state svg {
+  margin-bottom: 1rem;
+  opacity: 0.5;
+}
+
+.loading {
+  text-align: center;
+  padding: 3rem;
+  font-size: 1.1rem;
+  color: var(--text-secondary);
+}
+
+@media (max-width: 768px) {
+  .activity-logs-page {
+    padding-right: 2rem;
+  }
+  
+  .logs-header {
+    flex-direction: column;
+    gap: 1rem;
+  }
+  
+  .logs-timeline {
+    padding-left: 1.5rem;
+  }
+  
+  .log-card {
+    margin-left: 0.5rem;
+  }
+}
