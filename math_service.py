@@ -65,6 +65,10 @@ class MathService:
         try:
             # Replace constants
             expr = expression.lower()
+            
+            # Replace ^ with ** for exponentiation
+            expr = expr.replace('^', '**')
+            
             for const_name, const_value in self.constants.items():
                 expr = expr.replace(const_name, str(const_value))
             
