@@ -1,5 +1,5 @@
 import { useState, useEffect, useRef } from 'react'
-import { Mic, MicOff, Volume2, VolumeX, Send } from 'lucide-react'
+import { Mic, MicOff, Volume2, VolumeX, Send, MessageCircle } from 'lucide-react'
 import { useVoice } from '../hooks/useVoice'
 import './ChatPage.css'
 
@@ -14,11 +14,13 @@ export function ChatPage() {
     isListening, 
     isSpeaking, 
     transcript, 
+    conversationMode,
     startListening, 
     stopListening, 
     clearTranscript,
     speak, 
-    stopSpeaking 
+    stopSpeaking,
+    toggleConversationMode
   } = useVoice()
 
   const scrollToBottom = () => {
@@ -91,6 +93,13 @@ export function ChatPage() {
           {isSupported ? (
             <>
               <button 
+                className={`voice-btn ${conversationMode ? 'active conversation-active' : ''}`}
+                onClick={toggleConversationMode}
+                title={conversationMode ? 'Disable conversation mode' : 'Enable conversation mode'}
+              >
+                <MessageCircle className={conversationMode ? 'pulse-icon' : ''} />
+              </button>
+              <button 
                 className={`voice-btn ${isListening ? 'active' : ''}`}
                 onClick={toggleVoiceInput}
                 title={isListening ? 'Stop listening' : 'Start voice input'}
@@ -154,6 +163,12 @@ export function ChatPage() {
       </div>
 
       <div className="chat-input-area">
+        {conversationMode && (
+          <div className="conversation-mode-banner">
+            <MessageCircle size={16} className="pulse-icon" />
+            <span>Conversation Mode Active - I'll keep listening after each response</span>
+          </div>
+        )}
         {isListening && (
           <div className="listening-indicator">
             <Mic size={16} className="pulse-icon" />

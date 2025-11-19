@@ -5,11 +5,24 @@ export function useVoice() {
   const [isSpeaking, setIsSpeaking] = useState(false)
   const [isSupported, setIsSupported] = useState(false)
   const [transcript, setTranscript] = useState('')
+  const [conversationMode, setConversationMode] = useState(false)
+  const [voiceSettings, setVoiceSettings] = useState({
+    rate: 0.9,
+    pitch: 1.1,
+    volume: 1.0
+  })
   
   const recognitionRef = useRef(null)
   const synthesisRef = useRef(window.speechSynthesis)
+  const conversationModeRef = useRef(false)
 
   useEffect(() => {
+    conversationModeRef.current = conversationMode
+  }, [conversationMode])
+
+  useEffect(() => {
+    fetchVoiceSettings()
+    
     const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition
     
     if (SpeechRecognition && synthesisRef.current) {
@@ -50,6 +63,36 @@ export function useVoice() {
     }
   }, [])
 
+  const fetchVoiceSettings = async () => {
+    try {
+      const response = await fetch('/api/voice-settings')
+      const data = await response.json()
+      setVoiceSettings({
+        rate: data.rate || 0.9,
+        pitch: data.pitch || 1.1,
+        volume: data.volume || 1.0
+      })
+      setConversationMode(data.conversation_mode || false)
+    } catch (error) {
+      console.error('Failed to fetch voice settings:', error)
+    }
+  }
+
+  const toggleConversationMode = useCallback(async () => {
+    const newMode = !conversationMode
+    setConversationMode(newMode)
+    
+    try {
+      await fetch('/api/voice-settings', {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ conversation_mode: newMode })
+      })
+    } catch (error) {
+      console.error('Failed to update conversation mode:', error)
+    }
+  }, [conversationMode])
+
   const startListening = useCallback(() => {
     if (recognitionRef.current && !isListening) {
       setTranscript('')
@@ -68,15 +111,15 @@ export function useVoice() {
     setTranscript('')
   }, [])
 
-  const speak = useCallback((text, options = {}) => {
+  const speak = useCallback((text, options = {}, onComplete = null) => {
     if (!synthesisRef.current) return
 
     synthesisRef.current.cancel()
 
     const utterance = new SpeechSynthesisUtterance(text)
-    utterance.rate = options.rate || 0.9
-    utterance.pitch = options.pitch || 1.1
-    utterance.volume = options.volume || 1
+    utterance.rate = options.rate || voiceSettings.rate
+    utterance.pitch = options.pitch || voiceSettings.pitch
+    utterance.volume = options.volume || voiceSettings.volume
 
     const voices = synthesisRef.current.getVoices()
     const preferredVoice = voices.find(v => 
@@ -90,11 +133,27 @@ export function useVoice() {
     }
 
     utterance.onstart = () => setIsSpeaking(true)
-    utterance.onend = () => setIsSpeaking(false)
+    utterance.onend = () => {
+      setIsSpeaking(false)
+      
+      if (conversationModeRef.current && recognitionRef.current) {
+        setTimeout(() => {
+          if (conversationModeRef.current) {
+            setTranscript('')
+            recognitionRef.current.start()
+            setIsListening(true)
+          }
+        }, 800)
+      }
+      
+      if (onComplete) {
+        onComplete()
+      }
+    }
     utterance.onerror = () => setIsSpeaking(false)
 
     synthesisRef.current.speak(utterance)
-  }, [])
+  }, [voiceSettings])
 
   const stopSpeaking = useCallback(() => {
     if (synthesisRef.current) {
@@ -108,10 +167,14 @@ export function useVoice() {
     isListening,
     isSpeaking,
     transcript,
+    conversationMode,
+    voiceSettings,
     startListening,
     stopListening,
     clearTranscript,
     speak,
-    stopSpeaking
+    stopSpeaking,
+    toggleConversationMode,
+    fetchVoiceSettings
   }
 }
