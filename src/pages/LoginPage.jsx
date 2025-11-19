@@ -22,7 +22,7 @@ function LoginPage() {
 
   const checkSession = async () => {
     try {
-      const response = await fetch('http://localhost:5000/api/auth/session', {
+      const response = await fetch('/api/auth/session', {
         credentials: 'include'
       });
       const data = await response.json();
@@ -45,7 +45,7 @@ function LoginPage() {
       : formData;
 
     try {
-      const response = await fetch(`http://localhost:5000/api/auth/${endpoint}`, {
+      const response = await fetch(`/api/auth/${endpoint}`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         credentials: 'include',
