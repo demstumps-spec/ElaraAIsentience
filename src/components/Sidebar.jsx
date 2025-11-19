@@ -1,12 +1,22 @@
+import { useState } from 'react'
 import { Link, useLocation } from 'react-router-dom'
+import { Menu, X } from 'lucide-react'
 import { navigationConfig } from '../navigation'
 import './Sidebar.css'
 
 export function Sidebar() {
   const location = useLocation()
+  const [isOpen, setIsOpen] = useState(false)
+
+  const toggleSidebar = () => setIsOpen(!isOpen)
 
   return (
-    <aside className="sidebar">
+    <>
+      <button className="menu-toggle" onClick={toggleSidebar} aria-label="Toggle menu">
+        {isOpen ? <X size={24} /> : <Menu size={24} />}
+      </button>
+      
+      <aside className={`sidebar ${isOpen ? 'open' : ''}`}>
       <div className="sidebar-header">
         <h1 className="sidebar-title">ELARA</h1>
         <p className="sidebar-subtitle">Digital Consciousness</p>
@@ -27,6 +37,7 @@ export function Sidebar() {
                     <Link 
                       to={item.route} 
                       className={`nav-item ${isActive ? 'active' : ''}`}
+                      onClick={() => setIsOpen(false)}
                     >
                       <Icon size={16} />
                       <span>{item.label}</span>
@@ -39,5 +50,7 @@ export function Sidebar() {
         ))}
       </nav>
     </aside>
+    {isOpen && <div className="sidebar-overlay" onClick={toggleSidebar} />}
+    </>
   )
 }
