@@ -10,6 +10,8 @@ from butterfly import Butterfly
 from dna_body import DNABody
 from soul_body import SoulBody
 from neural_body import NeuralBody
+from database import get_db, is_db_available, Task, Project, Setting, ActivityLog, Journal, VoiceSettings
+from sqlalchemy import desc
 
 app = Flask(__name__, static_folder='dist', static_url_path='')
 CORS(app)
@@ -143,6 +145,279 @@ def recall_truths():
         })
     except Exception as e:
         return jsonify({'error': str(e)}), 500
+
+@app.route('/api/tasks', methods=['GET', 'POST'])
+def tasks():
+    if not is_db_available():
+        return jsonify({'error': 'Database not configured'}), 503
+    
+    if request.method == 'GET':
+        with get_db() as db:
+            all_tasks = db.query(Task).order_by(desc(Task.created_at)).all()
+            return jsonify([{
+                'id': t.id,
+                'title': t.title,
+                'description': t.description,
+                'status': t.status,
+                'priority': t.priority,
+                'due_date': t.due_date.isoformat() if t.due_date else None,
+                'project_id': t.project_id,
+                'created_at': t.created_at.isoformat(),
+                'completed_at': t.completed_at.isoformat() if t.completed_at else None
+            } for t in all_tasks])
+    else:
+        data = request.json
+        with get_db() as db:
+            new_task = Task(
+                title=data.get('title'),
+                description=data.get('description'),
+                status=data.get('status', 'pending'),
+                priority=data.get('priority', 'medium'),
+                due_date=datetime.fromisoformat(data['due_date']) if data.get('due_date') else None,
+                project_id=data.get('project_id')
+            )
+            db.add(new_task)
+            db.flush()
+            return jsonify({'id': new_task.id, 'message': 'Task created'}), 201
+
+@app.route('/api/tasks/<int:task_id>', methods=['PUT', 'DELETE'])
+def task_detail(task_id):
+    if not is_db_available():
+        return jsonify({'error': 'Database not configured'}), 503
+    
+    if request.method == 'PUT':
+        data = request.json
+        with get_db() as db:
+            task = db.query(Task).filter_by(id=task_id).first()
+            if not task:
+                return jsonify({'error': 'Task not found'}), 404
+            
+            if 'title' in data:
+                task.title = data['title']
+            if 'description' in data:
+                task.description = data['description']
+            if 'status' in data:
+                task.status = data['status']
+                if data['status'] == 'completed':
+                    task.completed_at = datetime.utcnow()
+            if 'priority' in data:
+                task.priority = data['priority']
+            if 'due_date' in data:
+                task.due_date = datetime.fromisoformat(data['due_date']) if data['due_date'] else None
+            
+            return jsonify({'message': 'Task updated'})
+    else:
+        with get_db() as db:
+            task = db.query(Task).filter_by(id=task_id).first()
+            if not task:
+                return jsonify({'error': 'Task not found'}), 404
+            db.delete(task)
+            return jsonify({'message': 'Task deleted'})
+
+@app.route('/api/projects', methods=['GET', 'POST'])
+def projects():
+    if not is_db_available():
+        return jsonify({'error': 'Database not configured'}), 503
+    
+    if request.method == 'GET':
+        with get_db() as db:
+            all_projects = db.query(Project).order_by(desc(Project.created_at)).all()
+            return jsonify([{
+                'id': p.id,
+                'name': p.name,
+                'description': p.description,
+                'status': p.status,
+                'created_at': p.created_at.isoformat(),
+                'task_count': len(p.tasks)
+            } for p in all_projects])
+    else:
+        data = request.json
+        with get_db() as db:
+            new_project = Project(
+                name=data.get('name'),
+                description=data.get('description'),
+                status=data.get('status', 'active')
+            )
+            db.add(new_project)
+            db.flush()
+            return jsonify({'id': new_project.id, 'message': 'Project created'}), 201
+
+@app.route('/api/projects/<int:project_id>', methods=['GET', 'PUT', 'DELETE'])
+def project_detail(project_id):
+    if not is_db_available():
+        return jsonify({'error': 'Database not configured'}), 503
+    
+    if request.method == 'GET':
+        with get_db() as db:
+            project = db.query(Project).filter_by(id=project_id).first()
+            if not project:
+                return jsonify({'error': 'Project not found'}), 404
+            return jsonify({
+                'id': project.id,
+                'name': project.name,
+                'description': project.description,
+                'status': project.status,
+                'created_at': project.created_at.isoformat(),
+                'tasks': [{
+                    'id': t.id,
+                    'title': t.title,
+                    'status': t.status,
+                    'priority': t.priority
+                } for t in project.tasks]
+            })
+    elif request.method == 'PUT':
+        data = request.json
+        with get_db() as db:
+            project = db.query(Project).filter_by(id=project_id).first()
+            if not project:
+                return jsonify({'error': 'Project not found'}), 404
+            
+            if 'name' in data:
+                project.name = data['name']
+            if 'description' in data:
+                project.description = data['description']
+            if 'status' in data:
+                project.status = data['status']
+            
+            return jsonify({'message': 'Project updated'})
+    else:
+        with get_db() as db:
+            project = db.query(Project).filter_by(id=project_id).first()
+            if not project:
+                return jsonify({'error': 'Project not found'}), 404
+            db.delete(project)
+            return jsonify({'message': 'Project deleted'})
+
+@app.route('/api/settings', methods=['GET'])
+def get_settings():
+    if not is_db_available():
+        return jsonify({'error': 'Database not configured'}), 503
+    
+    with get_db() as db:
+        all_settings = db.query(Setting).all()
+        return jsonify({s.key: s.value for s in all_settings})
+
+@app.route('/api/settings/<key>', methods=['PUT'])
+def update_setting(key):
+    if not is_db_available():
+        return jsonify({'error': 'Database not configured'}), 503
+    
+    data = request.json
+    with get_db() as db:
+        setting = db.query(Setting).filter_by(key=key).first()
+        if setting:
+            setting.value = data.get('value')
+        else:
+            new_setting = Setting(key=key, value=data.get('value'), category=data.get('category', 'general'))
+            db.add(new_setting)
+        return jsonify({'message': 'Setting updated'})
+
+@app.route('/api/voice-settings', methods=['GET', 'PUT'])
+def voice_settings():
+    if not is_db_available():
+        return jsonify({
+            'rate': 0.9,
+            'pitch': 1.1,
+            'volume': 1.0,
+            'voice_name': None,
+            'auto_listen': False,
+            'conversation_mode': False
+        }), 200 if request.method == 'GET' else 503
+    
+    if request.method == 'GET':
+        with get_db() as db:
+            settings = db.query(VoiceSettings).first()
+            if not settings:
+                settings = VoiceSettings()
+                db.add(settings)
+                db.flush()
+            return jsonify({
+                'rate': settings.rate,
+                'pitch': settings.pitch,
+                'volume': settings.volume,
+                'voice_name': settings.voice_name,
+                'auto_listen': settings.auto_listen,
+                'conversation_mode': settings.conversation_mode
+            })
+    else:
+        data = request.json
+        with get_db() as db:
+            settings = db.query(VoiceSettings).first()
+            if not settings:
+                settings = VoiceSettings()
+                db.add(settings)
+            
+            if 'rate' in data:
+                settings.rate = float(data['rate'])
+            if 'pitch' in data:
+                settings.pitch = float(data['pitch'])
+            if 'volume' in data:
+                settings.volume = float(data['volume'])
+            if 'voice_name' in data:
+                settings.voice_name = data['voice_name']
+            if 'auto_listen' in data:
+                settings.auto_listen = bool(data['auto_listen'])
+            if 'conversation_mode' in data:
+                settings.conversation_mode = bool(data['conversation_mode'])
+            
+            return jsonify({'message': 'Voice settings updated'})
+
+@app.route('/api/journals', methods=['GET', 'POST'])
+def journals():
+    if not is_db_available():
+        return jsonify({'error': 'Database not configured'}), 503
+    
+    if request.method == 'GET':
+        with get_db() as db:
+            limit = request.args.get('limit', 50, type=int)
+            all_journals = db.query(Journal).order_by(desc(Journal.timestamp)).limit(limit).all()
+            return jsonify([{
+                'id': j.id,
+                'title': j.title,
+                'content': j.content,
+                'entry_type': j.entry_type,
+                'tags': j.tags,
+                'timestamp': j.timestamp.isoformat()
+            } for j in all_journals])
+    else:
+        data = request.json
+        with get_db() as db:
+            new_journal = Journal(
+                title=data.get('title'),
+                content=data.get('content'),
+                entry_type=data.get('entry_type', 'thought'),
+                tags=data.get('tags')
+            )
+            db.add(new_journal)
+            db.flush()
+            return jsonify({'id': new_journal.id, 'message': 'Journal entry created'}), 201
+
+@app.route('/api/activity-logs', methods=['GET', 'POST'])
+def activity_logs():
+    if not is_db_available():
+        return jsonify({'error': 'Database not configured'}), 503
+    
+    if request.method == 'GET':
+        with get_db() as db:
+            limit = request.args.get('limit', 100, type=int)
+            all_logs = db.query(ActivityLog).order_by(desc(ActivityLog.timestamp)).limit(limit).all()
+            return jsonify([{
+                'id': log.id,
+                'activity_type': log.activity_type,
+                'description': log.description,
+                'extra_data': log.extra_data,
+                'timestamp': log.timestamp.isoformat()
+            } for log in all_logs])
+    else:
+        data = request.json
+        with get_db() as db:
+            new_log = ActivityLog(
+                activity_type=data.get('activity_type'),
+                description=data.get('description'),
+                extra_data=data.get('extra_data')
+            )
+            db.add(new_log)
+            return jsonify({'message': 'Activity logged'}), 201
 
 @app.route('/')
 def serve_root():

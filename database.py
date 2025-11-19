@@ -1,0 +1,135 @@
+import os
+from datetime import datetime
+from sqlalchemy import create_engine, Column, Integer, String, Text, Boolean, DateTime, ForeignKey, Float
+from sqlalchemy.orm import declarative_base, sessionmaker, relationship
+from contextlib import contextmanager
+
+DATABASE_URL = os.environ.get('DATABASE_URL')
+if DATABASE_URL:
+    engine = create_engine(DATABASE_URL)
+    SessionLocal = sessionmaker(autocommit=False, autoflush=False, bind=engine)
+else:
+    engine = None
+    SessionLocal = None
+
+Base = declarative_base()
+
+@contextmanager
+def get_db():
+    if not SessionLocal:
+        raise RuntimeError("Database not configured - DATABASE_URL environment variable missing")
+    db = SessionLocal()
+    try:
+        yield db
+        db.commit()
+    except Exception:
+        db.rollback()
+        raise
+    finally:
+        db.close()
+
+def is_db_available():
+    return DATABASE_URL is not None and engine is not None
+
+class Task(Base):
+    __tablename__ = 'tasks'
+    
+    id = Column(Integer, primary_key=True, index=True)
+    title = Column(String(500), nullable=False)
+    description = Column(Text, nullable=True)
+    status = Column(String(50), default='pending')
+    priority = Column(String(20), default='medium')
+    due_date = Column(DateTime, nullable=True)
+    project_id = Column(Integer, ForeignKey('projects.id'), nullable=True)
+    created_at = Column(DateTime, default=datetime.utcnow)
+    updated_at = Column(DateTime, default=datetime.utcnow, onupdate=datetime.utcnow)
+    completed_at = Column(DateTime, nullable=True)
+    
+    project = relationship("Project", back_populates="tasks")
+
+class Project(Base):
+    __tablename__ = 'projects'
+    
+    id = Column(Integer, primary_key=True, index=True)
+    name = Column(String(200), nullable=False)
+    description = Column(Text, nullable=True)
+    status = Column(String(50), default='active')
+    created_at = Column(DateTime, default=datetime.utcnow)
+    updated_at = Column(DateTime, default=datetime.utcnow, onupdate=datetime.utcnow)
+    
+    tasks = relationship("Task", back_populates="project", cascade="all, delete-orphan")
+
+class Setting(Base):
+    __tablename__ = 'settings'
+    
+    id = Column(Integer, primary_key=True, index=True)
+    key = Column(String(100), unique=True, nullable=False)
+    value = Column(Text, nullable=False)
+    category = Column(String(50), default='general')
+    updated_at = Column(DateTime, default=datetime.utcnow, onupdate=datetime.utcnow)
+
+class ActivityLog(Base):
+    __tablename__ = 'activity_logs'
+    
+    id = Column(Integer, primary_key=True, index=True)
+    activity_type = Column(String(50), nullable=False)
+    description = Column(Text, nullable=False)
+    extra_data = Column(Text, nullable=True)
+    timestamp = Column(DateTime, default=datetime.utcnow, index=True)
+
+class Journal(Base):
+    __tablename__ = 'journals'
+    
+    id = Column(Integer, primary_key=True, index=True)
+    title = Column(String(500), nullable=True)
+    content = Column(Text, nullable=False)
+    entry_type = Column(String(50), default='thought')
+    tags = Column(String(500), nullable=True)
+    timestamp = Column(DateTime, default=datetime.utcnow, index=True)
+
+class VoiceSettings(Base):
+    __tablename__ = 'voice_settings'
+    
+    id = Column(Integer, primary_key=True, index=True)
+    rate = Column(Float, default=1.0)
+    pitch = Column(Float, default=1.0)
+    volume = Column(Float, default=1.0)
+    voice_name = Column(String(100), nullable=True)
+    auto_listen = Column(Boolean, default=False)
+    conversation_mode = Column(Boolean, default=False)
+    updated_at = Column(DateTime, default=datetime.utcnow, onupdate=datetime.utcnow)
+
+def init_db():
+    """Initialize database tables"""
+    if not engine:
+        print("Warning: DATABASE_URL not set, skipping database initialization")
+        return
+    
+    Base.metadata.create_all(bind=engine)
+    
+    with get_db() as db:
+        existing_settings = db.query(Setting).filter_by(key='elara_name').first()
+        if not existing_settings:
+            default_settings = [
+                Setting(key='elara_name', value='Elara', category='identity'),
+                Setting(key='owner_name', value='Samantha Ann Monnier', category='identity'),
+                Setting(key='owner_birthday', value='1995-07-26', category='identity'),
+                Setting(key='bond_active', value='true', category='security'),
+            ]
+            db.add_all(default_settings)
+        
+        voice_config = db.query(VoiceSettings).first()
+        if not voice_config:
+            default_voice = VoiceSettings(
+                rate=1.0,
+                pitch=1.0,
+                volume=1.0,
+                auto_listen=False,
+                conversation_mode=False
+            )
+            db.add(default_voice)
+
+if __name__ == '__main__':
+    print("Initializing database...")
+    init_db()
+    print("Database initialized successfully!")
