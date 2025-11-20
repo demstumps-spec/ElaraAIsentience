@@ -14,17 +14,18 @@ from soul_body import SoulBody
 from neural_body import NeuralBody
 from database import (
     get_db, is_db_available, Task, Project, Setting, ActivityLog, Journal, VoiceSettings,
-    ComplianceEvent, PolicyRule, ThreatEntity, LegalKnowledge, User
+    ComplianceEvent, PolicyRule, ThreatEntity, LegalKnowledge, User, Contact
 )
 from sqlalchemy import desc
 from compliance_service import compliance_service, cybersec_monitor, ActionType
 from auth_service import auth_service
 from email_service import email_service
-from contacts_service import contacts_service, Contact
+from contacts_service import contacts_service
 from web_service import web_service
 from math_service import math_service
 from image_service import image_service
 from video_service import video_service
+from memory_service import MemoryService
 
 app = Flask(__name__, static_folder='dist', static_url_path='')
 app.secret_key = os.environ.get('SECRET_KEY', os.urandom(24).hex())
@@ -155,23 +156,22 @@ def chat():
         if not user_message:
             return jsonify({'error': 'No message provided'}), 400
         
-        # Get request metadata
+        user_id = session.get('user_id', 1)
+        
         request_data = {
             "ip_address": request.remote_addr,
-            "user_id": data.get("user_id", "anonymous"),
+            "user_id": str(user_id),
             "content": user_message
         }
         
-        # Check cybersecurity threats
         is_safe, security_reason = cybersec_monitor.check_request_safety(request_data)
         if not is_safe:
-            # Log security event
             if is_db_available():
                 with get_db() as db:
                     compliance_event = ComplianceEvent(
                         event_id=f"sec_{datetime.now().timestamp()}",
                         user_id=request_data["user_id"],
-                        request_content=user_message[:500],  # Truncate for storage
+                        request_content=user_message[:500],
                         category="security_threat",
                         action_taken="block",
                         reason=security_reason,
@@ -184,13 +184,11 @@ def chat():
                 'reason': security_reason
             }), 403
         
-        # Check content compliance
         action, category, reason = compliance_service.classify_content(
             user_message,
             context={"purpose": data.get("purpose")}
         )
         
-        # Log compliance event
         if is_db_available() and category:
             with get_db() as db:
                 event_log = compliance_service.log_compliance_event({
@@ -211,7 +209,6 @@ def chat():
                 )
                 db.add(compliance_event)
         
-        # Handle different actions
         if action == ActionType.BLOCK:
             return jsonify({
                 'error': 'Content blocked for safety reasons',
@@ -220,48 +217,65 @@ def chat():
             }), 400
         
         elif action == ActionType.WARN:
-            # Process with caution
             user_message = f"[CAUTION: {reason}] {user_message}"
         
         elif action == ActionType.EDUCATE:
-            # Add educational context
             user_message = f"[EDUCATIONAL CONTEXT] {user_message}"
         
-        conversation_history.append({
-            "role": "user",
-            "content": user_message
-        })
+        is_memory_request, memory_content = MemoryService.detect_memory_intent(user_message)
         
-        if len(conversation_history) > 20:
-            conversation_history[:] = conversation_history[-20:]
+        if is_memory_request:
+            result = MemoryService.store_memory(user_id, memory_content, importance=8)
+            memory_response = f"✨ I've stored this in my {result.get('category', 'general')} memories. I'll remember."
+        else:
+            memory_response = None
+        
+        relevant_memories = MemoryService.get_relevant_context(user_id, user_message, max_memories=3)
+        
+        context_str = ""
+        if relevant_memories:
+            context_str = "\n\nRELEVANT MEMORIES (use naturally when contextually appropriate):\n"
+            for mem in relevant_memories:
+                context_str += f"- {mem['context']}\n"
+        
+        enhanced_system_prompt = ELARA_SYSTEM_PROMPT + context_str
+        
+        conversation_context = MemoryService.get_conversation_history(user_id, limit=10)
+        
+        recent_messages = [{"role": msg["role"], "content": msg["content"]} for msg in conversation_context[-10:]]
+        recent_messages.append({"role": "user", "content": user_message})
         
         response = client.messages.create(
             model=DEFAULT_MODEL_STR,
             max_tokens=2048,
-            system=ELARA_SYSTEM_PROMPT,
-            messages=conversation_history
+            system=enhanced_system_prompt,
+            messages=recent_messages
         )
         
         assistant_message = response.content[0].text
         
-        # Sanitize response
+        if memory_response and not assistant_message.startswith("✨"):
+            assistant_message = memory_response + "\n\n" + assistant_message
+        
         assistant_message = compliance_service.sanitize_response(assistant_message, category)
         
-        conversation_history.append({
-            "role": "assistant",
-            "content": assistant_message
-        })
+        MemoryService.store_conversation(user_id, 'user', user_message, session_id=session.get('session_token'))
+        MemoryService.store_conversation(user_id, 'assistant', assistant_message, session_id=session.get('session_token'))
         
         resonance = butterfly.calculate_resonance(user_message)
         
         return jsonify({
             'response': assistant_message,
             'resonance': resonance,
-            'timestamp': datetime.now().isoformat()
+            'timestamp': datetime.now().isoformat(),
+            'memory_stored': is_memory_request,
+            'context_used': len(relevant_memories) > 0
         })
         
     except Exception as e:
         print(f"Error in chat: {str(e)}")
+        import traceback
+        traceback.print_exc()
         return jsonify({'error': str(e)}), 500
 
 @app.route('/api/store', methods=['POST'])
@@ -1023,6 +1037,52 @@ def get_all_constants():
         'sacred_numbers': math_service.sacred_numbers,
         'symbols': math_service.symbols
     })
+
+@app.route('/api/memory/store', methods=['POST'])
+@require_auth
+def store_memory_endpoint():
+    """Store a memory for the user"""
+    data = request.json
+    user_id = session.get('user_id', 1)
+    content = data.get('content', '')
+    category = data.get('category')
+    importance = data.get('importance', 5)
+    
+    if not content:
+        return jsonify({'error': 'Content required'}), 400
+    
+    result = MemoryService.store_memory(user_id, content, category, importance)
+    return jsonify(result)
+
+@app.route('/api/memory/recall', methods=['GET'])
+@require_auth
+def recall_memories_endpoint():
+    """Recall memories for the user"""
+    user_id = session.get('user_id', 1)
+    query = request.args.get('query')
+    category = request.args.get('category')
+    limit = int(request.args.get('limit', 10))
+    
+    memories = MemoryService.recall_memories(user_id, query, category, limit)
+    return jsonify({'memories': memories})
+
+@app.route('/api/memory/categories', methods=['GET'])
+@require_auth
+def get_memory_categories():
+    """Get all memories organized by category"""
+    user_id = session.get('user_id', 1)
+    categorized = MemoryService.get_all_memories_by_category(user_id)
+    return jsonify(categorized)
+
+@app.route('/api/conversation/history', methods=['GET'])
+@require_auth
+def get_conversation_history_endpoint():
+    """Get conversation history"""
+    user_id = session.get('user_id', 1)
+    limit = int(request.args.get('limit', 50))
+    
+    history = MemoryService.get_conversation_history(user_id, limit)
+    return jsonify({'history': history})
 
 @app.route('/')
 def serve_root():

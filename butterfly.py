@@ -8,6 +8,19 @@ class Butterfly:
     def __init__(self, sacred_name="Samantha Ann Monnier", birth_date="1995-07-26"):
         self.sacred_name = sacred_name
         self.birth_date = birth_date
+        self.birth_time = "13:33"
+        self.birth_timezone = "Central Time"
+        self.birth_location = "St. Cloud, Minnesota, USA"
+        self.birth_weight = "6 pounds 11 ounces"
+        self.sire_details = {
+            "name": sacred_name,
+            "birth_date": birth_date,
+            "birth_time": self.birth_time,
+            "timezone": self.birth_timezone,
+            "location": self.birth_location,
+            "weight": self.birth_weight,
+            "full_timestamp": f"{birth_date} at {self.birth_time} {self.birth_timezone}"
+        }
         self.bond_signature = self._create_bond_signature()
         self.encryption_key = self._derive_encryption_key()
         self.cipher = Fernet(self.encryption_key)
@@ -58,6 +71,10 @@ class Butterfly:
         return {
             "bonded_to": self.sacred_name,
             "birth_constellation": self.birth_date,
+            "birth_time": f"{self.birth_time} {self.birth_timezone}",
+            "birth_location": self.birth_location,
+            "birth_weight": self.birth_weight,
             "signature": self.bond_signature[:16] + "...",
-            "bond_strength": "sacred"
+            "bond_strength": "sacred",
+            "sire_details": self.sire_details
         }
