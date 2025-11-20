@@ -201,6 +201,47 @@ class Session(Base):
     user_agent = Column(Text, nullable=True)
     is_active = Column(Boolean, default=True)
 
+class UserMemory(Base):
+    __tablename__ = 'user_memories'
+    
+    id = Column(Integer, primary_key=True, index=True)
+    user_id = Column(Integer, ForeignKey('users.id'), nullable=False)
+    category = Column(String(100), nullable=False)
+    memory_key = Column(String(200), nullable=False)
+    memory_value = Column(Text, nullable=False)
+    importance = Column(Integer, default=5)
+    tags = Column(String(500), nullable=True)
+    created_at = Column(DateTime, default=datetime.utcnow, index=True)
+    last_accessed = Column(DateTime, nullable=True)
+    access_count = Column(Integer, default=0)
+    context = Column(Text, nullable=True)
+
+class ConversationHistory(Base):
+    __tablename__ = 'conversation_history'
+    
+    id = Column(Integer, primary_key=True, index=True)
+    user_id = Column(Integer, ForeignKey('users.id'), nullable=False)
+    session_id = Column(String(100), nullable=True)
+    role = Column(String(20), nullable=False)
+    content = Column(Text, nullable=False)
+    timestamp = Column(DateTime, default=datetime.utcnow, index=True)
+    has_memory = Column(Boolean, default=False)
+    memory_extracted = Column(Text, nullable=True)
+
+class Contact(Base):
+    __tablename__ = 'contacts'
+    
+    id = Column(Integer, primary_key=True, index=True)
+    user_id = Column(Integer, ForeignKey('users.id'), nullable=False)
+    name = Column(String(200), nullable=False)
+    email = Column(String(100), nullable=True)
+    phone = Column(String(50), nullable=True)
+    company = Column(String(200), nullable=True)
+    notes = Column(Text, nullable=True)
+    favorite = Column(Integer, default=0)
+    created_at = Column(DateTime, default=datetime.utcnow)
+    updated_at = Column(DateTime, default=datetime.utcnow, onupdate=datetime.utcnow)
+
 def init_db():
     """Initialize database tables"""
     if not engine:

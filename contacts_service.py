@@ -3,23 +3,8 @@ Contacts Management Service
 Handles contact CRUD operations and storage
 """
 
-from database import get_db, Base
-from sqlalchemy import Column, Integer, String, DateTime, Text
+from database import get_db, Contact
 from datetime import datetime
-
-class Contact(Base):
-    __tablename__ = 'contacts'
-    
-    id = Column(Integer, primary_key=True)
-    user_id = Column(Integer, nullable=False)
-    name = Column(String(200), nullable=False)
-    email = Column(String(200))
-    phone = Column(String(50))
-    company = Column(String(200))
-    notes = Column(Text)
-    favorite = Column(Integer, default=0)
-    created_at = Column(DateTime, default=datetime.utcnow)
-    updated_at = Column(DateTime, default=datetime.utcnow, onupdate=datetime.utcnow)
 
 class ContactsService:
     def create_contact(self, user_id, name, email=None, phone=None, company=None, notes=None):
