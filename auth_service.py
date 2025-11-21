@@ -142,31 +142,35 @@ class AuthService:
     
     def verify_session(self):
         """Check if current session is valid"""
-        if 'session_token' not in session:
+        # Check if user_id is in Flask session (simple method)
+        if 'user_id' not in session:
             return None
         
+        user_id = session.get('user_id')
+        
         with get_db_session() as db:
-            user_session = db.query(UserSession).filter_by(
-                session_token=session['session_token'],
-                is_active=True
-            ).first()
+            user = db.query(User).filter_by(id=user_id).first()
             
-            if not user_session:
-                session.clear()
-                return None
-            
-            # Check expiration
-            if user_session.expires_at < datetime.utcnow():
-                user_session.is_active = False
-                db.commit()
-                session.clear()
-                return None
-            
-            # Get user info
-            user = db.query(User).filter_by(id=user_session.user_id).first()
             if not user or not user.is_active:
                 session.clear()
                 return None
+            
+            # Check if session token exists in database (if available)
+            if 'session_token' in session:
+                user_session = db.query(UserSession).filter_by(
+                    session_token=session['session_token'],
+                    is_active=True
+                ).first()
+                
+                if not user_session:
+                    return None
+                
+                # Check expiration
+                if user_session.expires_at < datetime.utcnow():
+                    user_session.is_active = False
+                    db.commit()
+                    session.clear()
+                    return None
             
             return {
                 'user_id': user.id,
