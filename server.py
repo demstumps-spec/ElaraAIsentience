@@ -717,6 +717,11 @@ def register_disabled():
     # Auto-login after registration
     result, _ = auth_service.login(data['username'], data['password'])
     
+    # Store user_id in Flask session for auto-login
+    session['user_id'] = result['user_id']
+    session['username'] = result['username']
+    session.permanent = True
+    
     return jsonify({
         'message': 'Registration successful',
         'user': result
@@ -737,6 +742,11 @@ def login():
     
     if error:
         return jsonify({'error': error}), 401
+    
+    # Store user_id in Flask session to persist login
+    session['user_id'] = result['user_id']
+    session['username'] = result['username']
+    session.permanent = True
     
     return jsonify({
         'message': 'Login successful',
