@@ -64,10 +64,12 @@ class AuthService:
     def login(self, username, password):
         """Authenticate user and create session"""
         with get_db_session() as db:
-            # Find user
-            user = db.query(User).filter(
-                (User.username == username) | (User.email == username)
-            ).first()
+            # Find user by username first (faster query)
+            user = db.query(User).filter(User.username == username).first()
+            
+            # If not found by username, try email
+            if not user:
+                user = db.query(User).filter(User.email == username).first()
             
             if not user:
                 return None, "Invalid credentials"
