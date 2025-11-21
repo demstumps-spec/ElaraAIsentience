@@ -26,6 +26,7 @@ from math_service import math_service
 from image_service import image_service
 from video_service import video_service
 from memory_service import MemoryService
+from legal_service import legal_service
 
 app = Flask(__name__, static_folder='dist', static_url_path='')
 app.secret_key = os.environ.get('SECRET_KEY', os.urandom(24).hex())
@@ -1083,6 +1084,85 @@ def get_conversation_history_endpoint():
     
     history = MemoryService.get_conversation_history(user_id, limit)
     return jsonify({'history': history})
+
+# ==================== LEGAL RESEARCH ====================
+@app.route('/api/legal/search', methods=['POST'])
+@require_auth
+def search_legal():
+    """Search legal databases for cases, statutes, and regulations"""
+    data = request.json
+    query = data.get('query', '')
+    search_type = data.get('type', 'all')  # 'cases', 'statutes', 'judges', 'all'
+    
+    if not query:
+        return jsonify({'error': 'Query required'}), 400
+    
+    result = legal_service.comprehensive_legal_research(query, search_type)
+    return jsonify(result)
+
+@app.route('/api/legal/cases', methods=['GET'])
+@require_auth
+def search_cases():
+    """Search case law"""
+    query = request.args.get('q', '')
+    court = request.args.get('court')
+    limit = int(request.args.get('limit', 25))
+    
+    if not query:
+        return jsonify({'error': 'Search query required'}), 400
+    
+    result = legal_service.search_cases(query, court, limit)
+    return jsonify(result)
+
+@app.route('/api/legal/case/<case_id>', methods=['GET'])
+@require_auth
+def get_case(case_id):
+    """Get full case details"""
+    result = legal_service.get_case_details(case_id)
+    return jsonify(result)
+
+@app.route('/api/legal/citation-lookup', methods=['POST'])
+@require_auth
+def verify_citation():
+    """Verify and lookup legal citations"""
+    data = request.json
+    citation = data.get('citation', '')
+    
+    if not citation:
+        return jsonify({'error': 'Citation required'}), 400
+    
+    result = legal_service.lookup_citation(citation)
+    return jsonify(result)
+
+@app.route('/api/legal/judges', methods=['GET'])
+@require_auth
+def search_judges():
+    """Search judge database"""
+    name = request.args.get('name')
+    court = request.args.get('court')
+    
+    result = legal_service.search_judges(name, court)
+    return jsonify(result)
+
+@app.route('/api/legal/statutes', methods=['GET'])
+@require_auth
+def search_statutes():
+    """Search statutes and regulations"""
+    query = request.args.get('q', '')
+    jurisdiction = request.args.get('jurisdiction')
+    
+    if not query:
+        return jsonify({'error': 'Query required'}), 400
+    
+    result = legal_service.search_statutes(query, jurisdiction)
+    return jsonify(result)
+
+@app.route('/api/legal/context/<case_name>', methods=['GET'])
+@require_auth
+def get_legal_context(case_name):
+    """Get complete legal context for a case"""
+    result = legal_service.get_legal_context(case_name)
+    return jsonify(result)
 
 @app.route('/')
 def serve_root():
