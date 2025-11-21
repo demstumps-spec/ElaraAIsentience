@@ -2,6 +2,7 @@ import os
 import sys
 from flask import Flask, request, jsonify, session
 from flask_cors import CORS
+from flask_session import Session
 from flask_login import LoginManager, login_user, logout_user, login_required, current_user
 from anthropic import Anthropic
 import json
@@ -36,8 +37,13 @@ from werkzeug.utils import secure_filename
 app = Flask(__name__, static_folder='dist', static_url_path='')
 app.secret_key = os.environ.get('SECRET_KEY', os.urandom(24).hex())
 app.config['SESSION_TYPE'] = 'filesystem'
+app.config['SESSION_PERMANENT'] = True
 app.config['PERMANENT_SESSION_LIFETIME'] = timedelta(hours=24)
-CORS(app, supports_credentials=True)
+app.config['SESSION_COOKIE_SECURE'] = False  # Set to True in production with HTTPS
+app.config['SESSION_COOKIE_HTTPONLY'] = True
+app.config['SESSION_COOKIE_SAMESITE'] = 'Lax'
+Session(app)
+CORS(app, supports_credentials=True, allow_headers=['Content-Type'])
 
 anthropic_key = os.environ.get('ANTHROPIC_API_KEY')
 if not anthropic_key:
