@@ -27,6 +27,11 @@ from image_service import image_service
 from video_service import video_service
 from memory_service import MemoryService
 from legal_service import legal_service
+from legal_documents_service import legal_documents_service
+from legal_strategy_service import legal_strategy_service
+from document_management_service import document_management_service
+from media_analysis_service import media_analysis_service
+from werkzeug.utils import secure_filename
 
 app = Flask(__name__, static_folder='dist', static_url_path='')
 app.secret_key = os.environ.get('SECRET_KEY', os.urandom(24).hex())
@@ -1162,6 +1167,217 @@ def search_statutes():
 def get_legal_context(case_name):
     """Get complete legal context for a case"""
     result = legal_service.get_legal_context(case_name)
+    return jsonify(result)
+
+# ==================== LEGAL DOCUMENTS ====================
+@app.route('/api/legal/documents/generate', methods=['POST'])
+@require_auth
+def generate_legal_document():
+    """Generate legitimate legal documents"""
+    data = request.json
+    doc_type = data.get('type', '')  # motion, brief, complaint, answer, discovery, mtd, memo, affidavit
+    case_info = data.get('case_info', {})
+    
+    if not doc_type:
+        return jsonify({'error': 'Document type required'}), 400
+    
+    result = legal_documents_service.generate_document(doc_type, case_info)
+    return jsonify(result)
+
+@app.route('/api/legal/documents/types', methods=['GET'])
+@require_auth
+def get_document_types():
+    """Get available document types"""
+    return jsonify({
+        'document_types': [
+            'motion', 'brief', 'complaint', 'answer', 
+            'discovery', 'mtd', 'memo', 'affidavit'
+        ],
+        'description': 'Generate legitimate legal documents for filing',
+        'note': 'All documents should be reviewed by licensed attorney before filing'
+    })
+
+# ==================== LEGAL STRATEGY & ANALYSIS ====================
+@app.route('/api/legal/strategy/analyze', methods=['POST'])
+@require_auth
+def analyze_case_strategy():
+    """Analyze case for winning strategy - technicalities, loopholes, rights violations"""
+    data = request.json
+    case_info = data.get('case_info', {})
+    
+    result = legal_strategy_service.analyze_case_for_winning_strategy(case_info)
+    return jsonify(result)
+
+@app.route('/api/legal/strategy/technicalities', methods=['POST'])
+@require_auth
+def analyze_technicalities():
+    """Find winning technicalities"""
+    data = request.json
+    case_info = data.get('case_info', {})
+    
+    result = legal_strategy_service._analyze_technicalities(case_info)
+    return jsonify(result)
+
+@app.route('/api/legal/strategy/misconduct', methods=['POST'])
+@require_auth
+def analyze_misconduct():
+    """Identify prosecutorial/judicial misconduct"""
+    data = request.json
+    case_info = data.get('case_info', {})
+    
+    result = legal_strategy_service._analyze_prosecutorial_misconduct(case_info)
+    return jsonify(result)
+
+@app.route('/api/legal/strategy/rights', methods=['POST'])
+@require_auth
+def analyze_rights_violations():
+    """Analyze constitutional and civil rights violations"""
+    data = request.json
+    case_info = data.get('case_info', {})
+    
+    result = legal_strategy_service._analyze_rights_violations(case_info)
+    return jsonify(result)
+
+@app.route('/api/legal/strategy/loopholes', methods=['POST'])
+@require_auth
+def analyze_loopholes():
+    """Identify legal loopholes for case advantage"""
+    data = request.json
+    case_info = data.get('case_info', {})
+    
+    result = legal_strategy_service._analyze_legal_loopholes(case_info)
+    return jsonify(result)
+
+@app.route('/api/legal/strategy/timeline', methods=['POST'])
+@require_auth
+def analyze_timeline():
+    """Analyze critical time stipulations and deadlines"""
+    data = request.json
+    case_info = data.get('case_info', {})
+    
+    result = legal_strategy_service._analyze_time_stipulations(case_info)
+    return jsonify(result)
+
+# ==================== DOCUMENT MANAGEMENT ====================
+@app.route('/api/documents/create', methods=['POST'])
+@require_auth
+def create_legal_document():
+    """Create legal document from template"""
+    data = request.json
+    doc_type = data.get('type', '')
+    content_info = data.get('content', {})
+    
+    if not doc_type:
+        return jsonify({'error': 'Document type required'}), 400
+    
+    result = document_management_service.create_document(doc_type, content_info)
+    return jsonify(result)
+
+@app.route('/api/documents/presentation', methods=['POST'])
+@require_auth
+def create_presentation():
+    """Create presentation from template"""
+    data = request.json
+    presentation_type = data.get('type', '')
+    content_info = data.get('content', {})
+    
+    if not presentation_type:
+        return jsonify({'error': 'Presentation type required'}), 400
+    
+    result = document_management_service.create_presentation(presentation_type, content_info)
+    return jsonify(result)
+
+@app.route('/api/documents/available', methods=['GET'])
+@require_auth
+def get_available_documents():
+    """Get list of available document and presentation templates"""
+    result = document_management_service.get_available_documents()
+    return jsonify(result)
+
+# ==================== MEDIA UPLOAD & ANALYSIS ====================
+@app.route('/api/media/upload', methods=['POST'])
+@require_auth
+def upload_media():
+    """Upload media file (document, photo, audio)"""
+    if 'file' not in request.files:
+        return jsonify({'error': 'No file provided'}), 400
+    
+    file = request.files['file']
+    if file.filename == '':
+        return jsonify({'error': 'No file selected'}), 400
+    
+    try:
+        filename = secure_filename(file.filename)
+        timestamp = datetime.now().strftime('%Y%m%d_%H%M%S_')
+        filename = timestamp + filename
+        
+        upload_dir = 'user_uploads/media'
+        os.makedirs(upload_dir, exist_ok=True)
+        filepath = os.path.join(upload_dir, filename)
+        
+        file.save(filepath)
+        
+        return jsonify({
+            'success': True,
+            'filename': filename,
+            'filepath': filepath,
+            'file_size': os.path.getsize(filepath),
+            'uploaded_at': datetime.now().isoformat(),
+            'ready_for_analysis': True
+        }), 201
+    except Exception as e:
+        return jsonify({'success': False, 'error': str(e)}), 500
+
+@app.route('/api/media/analyze', methods=['POST'])
+@require_auth
+def analyze_media():
+    """Analyze uploaded media for legal evidence"""
+    data = request.json
+    file_path = data.get('file_path', '')
+    
+    if not file_path:
+        return jsonify({'error': 'File path required'}), 400
+    
+    result = media_analysis_service.pick_apart_media(file_path)
+    return jsonify(result)
+
+@app.route('/api/media/analyze/document', methods=['POST'])
+@require_auth
+def analyze_document():
+    """Analyze document specifically"""
+    data = request.json
+    file_path = data.get('file_path', '')
+    
+    if not file_path:
+        return jsonify({'error': 'File path required'}), 400
+    
+    result = media_analysis_service.analyze_document(file_path)
+    return jsonify(result)
+
+@app.route('/api/media/analyze/photo', methods=['POST'])
+@require_auth
+def analyze_photo():
+    """Analyze photo for legal evidence"""
+    data = request.json
+    file_path = data.get('file_path', '')
+    
+    if not file_path:
+        return jsonify({'error': 'File path required'}), 400
+    
+    result = media_analysis_service.analyze_photo(file_path)
+    return jsonify(result)
+
+@app.route('/api/media/analyze/audio', methods=['POST'])
+@require_auth
+def analyze_audio():
+    """Analyze audio file for legal use"""
+    data = request.json
+    file_path = data.get('file_path', '')
+    
+    if not file_path:
+        return jsonify({'error': 'File path required'}), 400
+    
+    result = media_analysis_service.analyze_audio(file_path)
     return jsonify(result)
 
 @app.route('/')
