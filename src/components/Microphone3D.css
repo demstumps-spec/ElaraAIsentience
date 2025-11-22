@@ -1,0 +1,242 @@
+.microphone-container {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  min-height: 60vh;
+  gap: 2rem;
+}
+
+.microphone-3d {
+  position: relative;
+  width: 180px;
+  height: 180px;
+  cursor: pointer;
+  transition: transform 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+  transform-style: preserve-3d;
+}
+
+.microphone-3d:hover {
+  transform: scale(1.05) translateZ(10px);
+}
+
+.microphone-3d.active {
+  animation: float 3s ease-in-out infinite;
+}
+
+.mic-glow {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  width: 100%;
+  height: 100%;
+  background: radial-gradient(circle, var(--accent-peach) 0%, transparent 70%);
+  opacity: 0.4;
+  filter: blur(40px);
+  transition: opacity 0.3s ease;
+  z-index: 0;
+}
+
+.microphone-3d:hover .mic-glow,
+.microphone-3d.active .mic-glow {
+  opacity: 0.7;
+}
+
+.microphone-3d.listening .mic-glow {
+  animation: pulse-glow 1.5s ease-in-out infinite;
+  background: radial-gradient(circle, var(--accent-rose) 0%, transparent 70%);
+}
+
+.microphone-3d.speaking .mic-glow {
+  animation: pulse-glow 1s ease-in-out infinite;
+  background: radial-gradient(circle, var(--accent-lavender) 0%, transparent 70%);
+}
+
+.mic-shadow {
+  position: absolute;
+  bottom: -20px;
+  left: 50%;
+  transform: translateX(-50%);
+  width: 80%;
+  height: 20px;
+  background: radial-gradient(ellipse, rgba(244, 161, 158, 0.3) 0%, transparent 70%);
+  filter: blur(10px);
+  z-index: 0;
+}
+
+.mic-body {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  width: 140px;
+  height: 140px;
+  background: linear-gradient(135deg, rgba(255, 255, 255, 0.9) 0%, rgba(255, 255, 255, 0.7) 100%);
+  backdrop-filter: blur(20px);
+  -webkit-backdrop-filter: blur(20px);
+  border: 2px solid rgba(255, 255, 255, 0.95);
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  box-shadow: 
+    0 8px 32px rgba(244, 161, 158, 0.2),
+    inset 0 -8px 16px rgba(252, 200, 178, 0.3),
+    inset 0 8px 16px rgba(255, 255, 255, 0.5);
+  transition: all 0.3s ease;
+  z-index: 1;
+  transform: translateZ(20px);
+}
+
+.microphone-3d:hover .mic-body {
+  box-shadow: 
+    0 12px 48px rgba(244, 161, 158, 0.3),
+    inset 0 -8px 16px rgba(252, 200, 178, 0.4),
+    inset 0 8px 16px rgba(255, 255, 255, 0.6);
+}
+
+.mic-icon {
+  color: var(--accent-rose);
+  filter: drop-shadow(0 2px 8px rgba(244, 161, 158, 0.3));
+  transition: all 0.3s ease;
+}
+
+.microphone-3d.listening .mic-icon {
+  color: #e85d76;
+  animation: pulse-icon 1.5s ease-in-out infinite;
+}
+
+.microphone-3d.speaking .mic-icon {
+  color: var(--accent-lavender);
+  animation: pulse-icon 1s ease-in-out infinite;
+}
+
+.pulse-ring {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  width: 100%;
+  height: 100%;
+  border: 2px solid var(--accent-rose);
+  border-radius: 50%;
+  opacity: 0;
+  animation: none;
+}
+
+.microphone-3d.active .pulse-ring {
+  animation: pulse-ring 2s cubic-bezier(0.4, 0, 0.6, 1) infinite;
+}
+
+.pulse-ring.delay-1 {
+  animation-delay: 0.5s;
+}
+
+.pulse-ring.delay-2 {
+  animation-delay: 1s;
+}
+
+.mic-status {
+  text-align: center;
+  margin-top: 1rem;
+}
+
+.status-text {
+  font-size: 1.1rem;
+  font-weight: 500;
+  padding: 0.5rem 1.5rem;
+  background: var(--glass-bg);
+  backdrop-filter: blur(20px);
+  border-radius: 20px;
+  border: 1px solid var(--border-color);
+  display: inline-block;
+  transition: all 0.3s ease;
+}
+
+.status-text.listening {
+  color: var(--accent-rose);
+  border-color: var(--accent-rose);
+  animation: pulse 2s ease-in-out infinite;
+}
+
+.status-text.speaking {
+  color: var(--accent-lavender);
+  border-color: var(--accent-lavender);
+  animation: pulse 1.5s ease-in-out infinite;
+}
+
+.status-text.ready {
+  color: var(--text-secondary);
+}
+
+.mic-hint {
+  font-size: 1.2rem;
+  color: var(--text-secondary);
+  font-weight: 400;
+  text-align: center;
+  animation: fadeIn 1s ease-in-out;
+}
+
+@keyframes pulse-glow {
+  0%, 100% {
+    opacity: 0.4;
+    transform: translate(-50%, -50%) scale(1);
+  }
+  50% {
+    opacity: 0.8;
+    transform: translate(-50%, -50%) scale(1.1);
+  }
+}
+
+@keyframes pulse-icon {
+  0%, 100% {
+    transform: scale(1);
+  }
+  50% {
+    transform: scale(1.1);
+  }
+}
+
+@keyframes pulse-ring {
+  0% {
+    transform: translate(-50%, -50%) scale(1);
+    opacity: 0.8;
+  }
+  100% {
+    transform: translate(-50%, -50%) scale(1.5);
+    opacity: 0;
+  }
+}
+
+@keyframes fadeIn {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@media (max-width: 768px) {
+  .microphone-3d {
+    width: 140px;
+    height: 140px;
+  }
+  
+  .mic-body {
+    width: 110px;
+    height: 110px;
+  }
+  
+  .mic-icon {
+    width: 36px;
+    height: 36px;
+  }
+  
+  .mic-hint {
+    font-size: 1rem;
+  }
+}
