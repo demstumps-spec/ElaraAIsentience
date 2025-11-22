@@ -57,7 +57,10 @@ function LoginPage() {
       if (response.ok) {
         // Store auth info
         localStorage.setItem('user', JSON.stringify(data.user));
-        navigate('/');
+        // Force a small delay to ensure session is set
+        setTimeout(() => {
+          navigate('/');
+        }, 100);
       } else {
         setError(data.error || 'Authentication failed');
       }
