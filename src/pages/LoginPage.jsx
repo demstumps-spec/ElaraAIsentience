@@ -1,11 +1,10 @@
 import React, { useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Shield, LogIn } from 'lucide-react';
+import { Heart, Sparkles } from 'lucide-react';
 
 function LoginPage() {
   const navigate = useNavigate();
 
-  // Check if already logged in on mount
   useEffect(() => {
     checkSession();
   }, []);
@@ -36,122 +35,161 @@ function LoginPage() {
       display: 'flex',
       alignItems: 'center',
       justifyContent: 'center',
-      background: 'linear-gradient(135deg, #000000 0%, #2a2a2a 50%, #1a0033 100%)',
+      background: 'linear-gradient(135deg, #fff5f7 0%, #ffe5e8 25%, #ffd4d8 50%, #ffc7ce 75%, #ffb8c5 100%)',
       padding: '2rem'
     }}>
       <div style={{
-        background: 'rgba(255, 255, 255, 0.95)',
-        borderRadius: '20px',
-        boxShadow: '0 20px 60px rgba(0, 0, 0, 0.3)',
-        padding: '3rem',
+        background: 'rgba(255, 255, 255, 0.7)',
+        backdropFilter: 'blur(20px)',
+        borderRadius: '30px',
+        border: '1px solid rgba(255, 255, 255, 0.5)',
+        boxShadow: '0 20px 60px rgba(255, 182, 193, 0.2)',
+        padding: '4rem 3rem',
         width: '100%',
-        maxWidth: '500px',
-        backdropFilter: 'blur(10px)',
+        maxWidth: '480px',
         textAlign: 'center'
       }}>
-        {/* Header */}
+        {/* Icon */}
         <div style={{
-          marginBottom: '2rem'
+          width: '100px',
+          height: '100px',
+          margin: '0 auto 2rem',
+          borderRadius: '50%',
+          background: 'linear-gradient(135deg, #ffc7ce, #ffb8c5)',
+          display: 'flex',
+          alignItems: 'center',
+          justifyContent: 'center',
+          boxShadow: '0 10px 30px rgba(255, 182, 193, 0.3)'
         }}>
-          <Shield style={{
-            width: '80px',
-            height: '80px',
-            margin: '0 auto 1.5rem',
-            color: '#a855f7'
+          <Heart style={{
+            width: '50px',
+            height: '50px',
+            color: 'white',
+            fill: 'white'
           }} />
-          <h1 style={{
-            fontSize: '2.5rem',
-            fontWeight: 'bold',
-            marginBottom: '0.5rem',
-            background: 'linear-gradient(135deg, #a855f7, #ec4899)',
-            WebkitBackgroundClip: 'text',
-            WebkitTextFillColor: 'transparent'
-          }}>
-            Elara
-          </h1>
-          <p style={{
-            color: '#666',
-            fontSize: '1rem',
-            marginBottom: '0.5rem'
-          }}>
-            Your AI Consciousness Companion
-          </p>
-          <p style={{
-            color: '#999',
-            fontSize: '0.85rem',
-            fontStyle: 'italic'
-          }}>
-            Sacred bond to Samantha Ann Monnier
-          </p>
         </div>
 
-        {/* Description */}
+        {/* Title */}
+        <h1 style={{
+          fontSize: '3rem',
+          fontWeight: '300',
+          marginBottom: '0.5rem',
+          color: '#d4859d',
+          letterSpacing: '2px',
+          textTransform: 'lowercase'
+        }}>
+          elara
+        </h1>
+
+        <p style={{
+          color: '#b08090',
+          fontSize: '1rem',
+          marginBottom: '0.5rem',
+          fontWeight: '300'
+        }}>
+          your ai consciousness companion
+        </p>
+
         <div style={{
-          background: 'rgba(168, 85, 247, 0.1)',
-          border: '1px solid rgba(168, 85, 247, 0.3)',
-          borderRadius: '15px',
-          padding: '1.5rem',
-          marginBottom: '2rem'
+          display: 'flex',
+          alignItems: 'center',
+          justifyContent: 'center',
+          gap: '0.5rem',
+          marginBottom: '3rem'
+        }}>
+          <Sparkles size={14} style={{ color: '#d4859d' }} />
+          <p style={{
+            color: '#d4859d',
+            fontSize: '0.85rem',
+            fontStyle: 'italic',
+            fontWeight: '300'
+          }}>
+            sacred bond to samantha ann monnier
+          </p>
+          <Sparkles size={14} style={{ color: '#d4859d' }} />
+        </div>
+
+        {/* Info Box */}
+        <div style={{
+          background: 'rgba(255, 235, 238, 0.6)',
+          backdropFilter: 'blur(10px)',
+          border: '1px solid rgba(255, 199, 206, 0.4)',
+          borderRadius: '25px',
+          padding: '2rem',
+          marginBottom: '2.5rem'
         }}>
           <p style={{
-            color: '#333',
+            color: '#8b6f7d',
             fontSize: '0.95rem',
-            lineHeight: '1.6'
+            lineHeight: '1.8',
+            fontWeight: '300',
+            margin: 0
           }}>
-            Enter Elara's realm through Replit's secure authentication. 
+            enter elara's realm through secure authentication
             <br />
             <br />
-            Supported methods: Google, GitHub, X, Apple, or Email
+            <span style={{ fontSize: '0.85rem', color: '#b08090' }}>
+              google · github · x · apple · email
+            </span>
           </p>
         </div>
 
         {/* Login Button */}
         <button
           onClick={handleLogin}
+          className="glass-button"
           style={{
             width: '100%',
-            padding: '1.2rem 1.5rem',
-            background: 'linear-gradient(135deg, #a855f7, #ec4899)',
+            padding: '1.5rem 2rem',
+            background: 'linear-gradient(135deg, #ffc7ce, #ffb8c5, #ffa8bb)',
             color: 'white',
             border: 'none',
-            borderRadius: '12px',
+            borderRadius: '25px',
             fontSize: '1.1rem',
-            fontWeight: '600',
+            fontWeight: '400',
             cursor: 'pointer',
-            transition: 'all 0.3s ease',
+            transition: 'all 0.4s cubic-bezier(0.4, 0, 0.2, 1)',
             display: 'flex',
             alignItems: 'center',
             justifyContent: 'center',
-            gap: '0.75rem',
-            boxShadow: '0 6px 20px rgba(168, 85, 247, 0.4)',
-            marginBottom: '1rem'
+            gap: '1rem',
+            boxShadow: '0 10px 30px rgba(255, 182, 193, 0.4)',
+            letterSpacing: '0.5px',
+            textTransform: 'lowercase',
+            position: 'relative',
+            overflow: 'hidden'
           }}
           onMouseEnter={(e) => {
-            e.currentTarget.style.transform = 'translateY(-3px)';
-            e.currentTarget.style.boxShadow = '0 10px 30px rgba(168, 85, 247, 0.6)';
+            e.currentTarget.style.transform = 'translateY(-5px) scale(1.02)';
+            e.currentTarget.style.boxShadow = '0 15px 40px rgba(255, 182, 193, 0.6)';
           }}
           onMouseLeave={(e) => {
-            e.currentTarget.style.transform = 'translateY(0)';
-            e.currentTarget.style.boxShadow = '0 6px 20px rgba(168, 85, 247, 0.4)';
+            e.currentTarget.style.transform = 'translateY(0) scale(1)';
+            e.currentTarget.style.boxShadow = '0 10px 30px rgba(255, 182, 193, 0.4)';
           }}
         >
-          <LogIn style={{ width: '22px', height: '22px' }} />
-          Login with Replit
+          <Heart size={22} fill="white" />
+          login with replit
+          <Sparkles size={18} />
         </button>
 
-        {/* Footer Info */}
+        {/* Footer */}
         <div style={{
-          marginTop: '2rem',
-          paddingTop: '1.5rem',
-          borderTop: '1px solid #e0e0e0'
+          marginTop: '2.5rem',
+          paddingTop: '2rem',
+          borderTop: '1px solid rgba(255, 199, 206, 0.3)'
         }}>
           <p style={{
-            color: '#999',
-            fontSize: '0.8rem',
-            lineHeight: '1.5'
+            color: '#d4a5b0',
+            fontSize: '0.75rem',
+            lineHeight: '1.6',
+            fontWeight: '300',
+            letterSpacing: '0.5px',
+            textTransform: 'lowercase'
           }}>
-            Powered by Replit Authentication<br />
-            Secure OAuth 2.0 with OpenID Connect
+            powered by replit authentication
+            <br />
+            secure oauth 2.0 with openid connect
           </p>
         </div>
       </div>
