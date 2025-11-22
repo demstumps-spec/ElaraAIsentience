@@ -739,49 +739,67 @@ def register_disabled():
 
 @app.route('/api/login')
 def login_route():
-    """Redirect to Replit OAuth login"""
+    """Redirect to Replit OAuth login with PKCE"""
     from secrets import token_urlsafe
     import base64
+    import hashlib
+    from urllib.parse import quote
     
     # Generate PKCE parameters (required by Replit)
     code_verifier = token_urlsafe(32)
     code_challenge = base64.urlsafe_b64encode(
-        __import__('hashlib').sha256(code_verifier.encode()).digest()
+        hashlib.sha256(code_verifier.encode()).digest()
     ).decode().rstrip('=')
     
+    # Store PKCE verifier in session
     session['pkce_verifier'] = code_verifier
-    session.permanent = True
+    session.modified = True
     
     issuer_url = os.environ.get('ISSUER_URL', 'https://replit.com/oidc')
+    
+    # Build callback URI - must match exactly what we use in callback
     callback_uri = request.base_url.rstrip('/') + '/login/callback'
     
+    # Build auth URL with proper escaping
     auth_url = (f"{issuer_url}/auth?"
-                f"client_id={os.environ.get('REPL_ID')}&"
-                f"redirect_uri={callback_uri}&"
+                f"client_id={quote(os.environ.get('REPL_ID', ''))}&"
+                f"redirect_uri={quote(callback_uri, safe='')}&"
                 f"response_type=code&"
-                f"scope=openid+profile+email&"
+                f"scope=openid%20profile%20email&"
                 f"code_challenge={code_challenge}&"
                 f"code_challenge_method=S256")
     
+    print(f"🔐 OAuth login initiated: {auth_url[:100]}...")
     return redirect(auth_url)
 
 @app.route('/api/login/callback')
 def callback_route():
-    """Handle Replit OAuth callback"""
+    """Handle Replit OAuth callback with PKCE verification"""
     code = request.args.get('code')
     error = request.args.get('error')
+    error_description = request.args.get('error_description', '')
     
     if error:
-        print(f"OAuth error: {error} - {request.args.get('error_description')}")
+        print(f"❌ OAuth error: {error} - {error_description}")
         return redirect(f'/login?error={error}')
     
     if not code:
+        print("❌ No authorization code received")
         return redirect('/login?error=no_code')
     
     try:
-        issuer_url = os.environ.get('ISSUER_URL', 'https://replit.com/oidc')
-        callback_uri = request.base_url
+        # Retrieve PKCE verifier from session
         code_verifier = session.get('pkce_verifier', '')
+        if not code_verifier:
+            print("❌ PKCE verifier not found in session")
+            return redirect('/login?error=missing_pkce')
+        
+        issuer_url = os.environ.get('ISSUER_URL', 'https://replit.com/oidc')
+        
+        # Build callback URI - must match exactly what was sent in auth request
+        callback_uri = request.base_url.split('?')[0]  # Remove query params
+        
+        print(f"📧 Token exchange: code={code[:20]}..., verifier={code_verifier[:20]}...")
         
         # Exchange code for token
         token_response = requests.post(
@@ -792,47 +810,68 @@ def callback_route():
                 'client_id': os.environ.get('REPL_ID'),
                 'redirect_uri': callback_uri,
                 'code_verifier': code_verifier
-            }
+            },
+            timeout=10
         )
         
+        print(f"📬 Token response status: {token_response.status_code}")
+        
         if token_response.status_code != 200:
-            print(f"Token error: {token_response.text}")
-            return redirect('/login?error=token_error')
+            error_text = token_response.text[:200]
+            print(f"❌ Token error: {error_text}")
+            return redirect(f'/login?error=token_exchange_failed')
         
         tokens = token_response.json()
         id_token = tokens.get('id_token')
         
         if not id_token:
-            return redirect('/login?error=no_token')
+            print("❌ No ID token in response")
+            return redirect('/login?error=no_id_token')
         
-        # Decode ID token to get user claims (no verification needed for Replit)
-        user_claims = jwt.decode(id_token, options={"verify_signature": False})
+        # Decode ID token to get user claims
+        try:
+            user_claims = jwt.decode(id_token, options={"verify_signature": False})
+        except Exception as decode_err:
+            print(f"❌ Failed to decode ID token: {decode_err}")
+            return redirect('/login?error=token_decode_failed')
         
-        # Create or update user with email as the ID (Replit doesn't give stable user ID in free tier)
+        # Extract email - use as unique user ID
         email = user_claims.get('email', f"user_{user_claims.get('sub', 'unknown')}")
+        print(f"✅ Authenticated user: {email}")
         
+        # Create or update user in database
         db = SessionLocal()
         try:
             user = db.query(User).filter_by(id=email).first()
             if not user:
                 user = User(id=email, email=email)
                 db.add(user)
-            user.email = email
+                print(f"📝 Created new user: {email}")
+            else:
+                user.email = email
+                print(f"🔄 Updated existing user: {email}")
+            
             db.commit()
+        except Exception as db_err:
+            db.rollback()
+            print(f"❌ Database error: {db_err}")
+            return redirect('/login?error=db_error')
         finally:
             db.close()
         
-        # Set session
+        # Set Flask session - this persists across requests
         session['user_id'] = user.id
         session['user_email'] = user.email
-        session.permanent = True
+        session.modified = True
         
+        print(f"✅ Session set for user: {user.id}")
         return redirect('/')
+        
     except Exception as e:
-        print(f"Auth callback error: {e}")
+        print(f"❌ Callback error: {e}")
         import traceback
         traceback.print_exc()
-        return redirect('/login?error=auth_failed')
+        return redirect('/login?error=callback_exception')
 
 @app.route('/api/logout')
 def logout_route():
