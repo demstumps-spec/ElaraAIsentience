@@ -777,13 +777,14 @@ def login_route():
 @app.route('/api/login/callback')
 def callback_route():
     """Handle Replit OAuth callback with PKCE verification"""
+    from urllib.parse import quote
     code = request.args.get('code')
     error = request.args.get('error')
     error_description = request.args.get('error_description', '')
     
     if error:
         print(f"❌ OAuth error: {error} - {error_description}")
-        return redirect(f'/login?error={error}')
+        return redirect(f'/login?error={quote(error)}')
     
     if not code:
         print("❌ No authorization code received")
