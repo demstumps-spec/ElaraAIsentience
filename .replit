@@ -57,10 +57,6 @@ localPort = 37307
 externalPort = 5000
 
 [[ports]]
-localPort = 37805
-externalPort = 8081
-
-[[ports]]
 localPort = 37929
 externalPort = 8000
 
@@ -90,7 +86,7 @@ externalPort = 5173
 
 [deployment]
 deploymentTarget = "vm"
-run = ["gunicorn", "--bind=0.0.0.0:5000", "--workers=4", "--timeout=120", "server:app"]
+run = ["gunicorn", "--bind=0.0.0.0:5000", "--workers=4", "--timeout=120", "--reuse-port", "server:app"]
 
 [objectStorage]
 defaultBucketID = "replit-objstore-432f8327-12e7-481e-a05b-d4cb66e6fdf9"
