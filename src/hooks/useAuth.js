@@ -6,6 +6,17 @@ export function useAuth() {
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
+    // Check localStorage first for faster auth detection
+    const storedUser = localStorage.getItem('user');
+    if (storedUser) {
+      try {
+        setUser(JSON.parse(storedUser));
+        setIsAuthenticated(true);
+      } catch (e) {
+        localStorage.removeItem('user');
+      }
+    }
+    // Then verify with server
     checkAuth();
   }, []);
 
