@@ -44,7 +44,10 @@ function LoginPage() {
       ? { username: formData.username, password: formData.password }
       : formData;
 
+    console.log('🔐 Login attempt:', { endpoint, username: formData.username });
+
     try {
+      console.log('📡 Sending request to /api/auth/' + endpoint);
       const response = await fetch(`/api/auth/${endpoint}`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
@@ -52,20 +55,28 @@ function LoginPage() {
         body: JSON.stringify(payload)
       });
 
+      console.log('📨 Response received:', response.status, response.statusText);
       const data = await response.json();
+      console.log('📦 Response data:', data);
       
       if (response.ok) {
+        console.log('✅ Login successful! User:', data.user);
         // Store auth info
         localStorage.setItem('user', JSON.stringify(data.user));
+        console.log('💾 Stored user in localStorage');
         // Force a small delay to ensure session is set
         setTimeout(() => {
+          console.log('🚀 Navigating to home...');
           navigate('/');
         }, 100);
       } else {
-        setError(data.error || 'Authentication failed');
+        const errorMsg = data.error || 'Authentication failed';
+        console.error('❌ Auth error:', errorMsg);
+        setError(errorMsg);
       }
     } catch (error) {
-      setError('Connection error. Please try again.');
+      console.error('💥 Network error:', error);
+      setError('Connection error. Please try again. Check console for details.');
     } finally {
       setLoading(false);
     }
