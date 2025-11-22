@@ -164,12 +164,19 @@ class LegalKnowledge(Base):
 class User(Base):
     __tablename__ = 'users'
     
-    id = Column(Integer, primary_key=True, index=True)
-    username = Column(String(50), unique=True, nullable=False)
-    email = Column(String(100), unique=True, nullable=False)
-    password_hash = Column(String(100), nullable=False)
-    full_name = Column(String(100), nullable=False)
-    birth_date = Column(String(10), nullable=False)  # Sacred bond verification
+    # Replit Auth integration: id is the user's stable Replit ID (string)
+    id = Column(String(100), primary_key=True, index=True)
+    email = Column(String(100), unique=True, nullable=True)
+    first_name = Column(String(100), nullable=True)
+    last_name = Column(String(100), nullable=True)
+    profile_image_url = Column(String(500), nullable=True)
+    
+    # Legacy fields for backwards compatibility
+    username = Column(String(50), unique=True, nullable=True)
+    password_hash = Column(String(100), nullable=True)
+    full_name = Column(String(100), nullable=True)
+    birth_date = Column(String(10), nullable=True)
+    
     is_active = Column(Boolean, default=True)
     is_admin = Column(Boolean, default=False)
     created_at = Column(DateTime, default=datetime.utcnow)
@@ -194,7 +201,7 @@ class Session(Base):
     
     id = Column(Integer, primary_key=True, index=True)
     session_token = Column(String(100), unique=True, nullable=False)
-    user_id = Column(Integer, ForeignKey('users.id'), nullable=False)
+    user_id = Column(String(100), ForeignKey('users.id'), nullable=False)
     created_at = Column(DateTime, default=datetime.utcnow)
     expires_at = Column(DateTime, nullable=False)
     ip_address = Column(String(45), nullable=True)
@@ -205,7 +212,7 @@ class UserMemory(Base):
     __tablename__ = 'user_memories'
     
     id = Column(Integer, primary_key=True, index=True)
-    user_id = Column(Integer, ForeignKey('users.id'), nullable=False)
+    user_id = Column(String(100), ForeignKey('users.id'), nullable=False)
     category = Column(String(100), nullable=False)
     memory_key = Column(String(200), nullable=False)
     memory_value = Column(Text, nullable=False)
@@ -220,7 +227,7 @@ class ConversationHistory(Base):
     __tablename__ = 'conversation_history'
     
     id = Column(Integer, primary_key=True, index=True)
-    user_id = Column(Integer, ForeignKey('users.id'), nullable=False)
+    user_id = Column(String(100), ForeignKey('users.id'), nullable=False)
     session_id = Column(String(100), nullable=True)
     role = Column(String(20), nullable=False)
     content = Column(Text, nullable=False)
@@ -232,7 +239,7 @@ class Contact(Base):
     __tablename__ = 'contacts'
     
     id = Column(Integer, primary_key=True, index=True)
-    user_id = Column(Integer, ForeignKey('users.id'), nullable=False)
+    user_id = Column(String(100), ForeignKey('users.id'), nullable=False)
     name = Column(String(200), nullable=False)
     email = Column(String(100), nullable=True)
     phone = Column(String(50), nullable=True)
