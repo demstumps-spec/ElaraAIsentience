@@ -1,32 +1,10 @@
-import React, { useEffect, useState } from 'react';
+import React from 'react';
 import { Navigate } from 'react-router-dom';
 import { Shield } from 'lucide-react';
+import { useAuth } from '../hooks/useAuth';
 
 function ProtectedRoute({ children }) {
-  const [isAuthenticated, setIsAuthenticated] = useState(null);
-  const [loading, setLoading] = useState(true);
-
-  useEffect(() => {
-    checkAuth();
-  }, []);
-
-  const checkAuth = async () => {
-    try {
-      const response = await fetch('/api/auth/session', {
-        credentials: 'include'
-      });
-      const data = await response.json();
-      setIsAuthenticated(data.authenticated);
-      if (data.authenticated) {
-        // Store user info for app use
-        localStorage.setItem('user', JSON.stringify(data.user));
-      }
-    } catch (error) {
-      setIsAuthenticated(false);
-    } finally {
-      setLoading(false);
-    }
-  };
+  const { isAuthenticated, loading, user } = useAuth();
 
   // Loading state
   if (loading) {
@@ -64,7 +42,7 @@ function ProtectedRoute({ children }) {
   }
 
   // Not authenticated - redirect to login
-  if (!isAuthenticated) {
+  if (!isAuthenticated || !user) {
     return <Navigate to="/login" replace />;
   }
 
