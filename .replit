@@ -86,4 +86,5 @@ externalPort = 5173
 
 [deployment]
 deploymentTarget = "vm"
-run = ["gunicorn", "--bind=0.0.0.0:5000", "--workers=4", "--timeout=120", "server:app"]
+run = ["gunicorn", "--bind=0.0.0.0:5000", "--workers=4", "--timeout=120", "--reuse-port", "server:app"]
+build = ["bash", "-c", "npm install && npm run build"]
