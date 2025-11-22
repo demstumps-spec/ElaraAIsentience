@@ -29,7 +29,42 @@ function LoginPage() {
     setIsClicked(true);
     setTimeout(() => setIsClicked(false), 300);
     console.log('🔐 Redirecting to Replit login...');
-    window.location.href = '/api/login';
+    
+    // Open in new window to avoid iframe issues with OAuth
+    const width = 600;
+    const height = 700;
+    const left = (window.screen.width / 2) - (width / 2);
+    const top = (window.screen.height / 2) - (height / 2);
+    
+    const loginWindow = window.open(
+      '/api/login',
+      'ReplitLogin',
+      `width=${width},height=${height},left=${left},top=${top},toolbar=no,menubar=no,scrollbars=yes`
+    );
+    
+    // Poll to check if user completed login
+    const checkLogin = setInterval(() => {
+      fetch('/api/auth/session', { credentials: 'include' })
+        .then(res => res.json())
+        .then(data => {
+          if (data.authenticated) {
+            clearInterval(checkLogin);
+            if (loginWindow && !loginWindow.closed) {
+              loginWindow.close();
+            }
+            navigate('/');
+          }
+        })
+        .catch(() => {});
+    }, 1000);
+    
+    // Clean up if window is closed
+    const checkClosed = setInterval(() => {
+      if (loginWindow && loginWindow.closed) {
+        clearInterval(checkLogin);
+        clearInterval(checkClosed);
+      }
+    }, 500);
   };
 
   return (
