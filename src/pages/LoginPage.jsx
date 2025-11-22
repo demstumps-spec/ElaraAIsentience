@@ -1,19 +1,9 @@
-import React, { useState, useEffect } from 'react';
+import React, { useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Shield, User, Lock, Calendar, Mail } from 'lucide-react';
+import { Shield } from 'lucide-react';
 
 function LoginPage() {
   const navigate = useNavigate();
-  const [isLogin] = useState(true); // Registration disabled - login only
-  const [formData, setFormData] = useState({
-    username: '',
-    email: '',
-    password: '',
-    full_name: '',
-    birth_date: ''
-  });
-  const [error, setError] = useState('');
-  const [loading, setLoading] = useState(false);
 
   // Check if already logged in
   useEffect(() => {
@@ -34,52 +24,9 @@ function LoginPage() {
     }
   };
 
-  const handleSubmit = async (e) => {
-    e.preventDefault();
-    setError('');
-    setLoading(true);
-
-    const endpoint = isLogin ? 'login' : 'register';
-    const payload = isLogin
-      ? { username: formData.username, password: formData.password }
-      : formData;
-
-    console.log('🔐 Login attempt:', { endpoint, username: formData.username });
-
-    try {
-      console.log('📡 Sending request to /api/auth/' + endpoint);
-      const response = await fetch(`/api/auth/${endpoint}`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        credentials: 'include',
-        body: JSON.stringify(payload)
-      });
-
-      console.log('📨 Response received:', response.status, response.statusText);
-      const data = await response.json();
-      console.log('📦 Response data:', data);
-      
-      if (response.ok) {
-        console.log('✅ Login successful! User:', data.user);
-        // Store auth info
-        localStorage.setItem('user', JSON.stringify(data.user));
-        console.log('💾 Stored user in localStorage');
-        // Force a small delay to ensure session is set
-        setTimeout(() => {
-          console.log('🚀 Navigating to home...');
-          navigate('/');
-        }, 100);
-      } else {
-        const errorMsg = data.error || 'Authentication failed';
-        console.error('❌ Auth error:', errorMsg);
-        setError(errorMsg);
-      }
-    } catch (error) {
-      console.error('💥 Network error:', error);
-      setError('Connection error. Please try again. Check console for details.');
-    } finally {
-      setLoading(false);
-    }
+  const handleLogin = () => {
+    console.log('🔐 Redirecting to Replit login...');
+    window.location.href = '/api/login';
   };
 
   return (

@@ -1,6 +1,7 @@
 import os
 import sys
-from flask import Flask, request, jsonify, session
+import requests
+from flask import Flask, request, jsonify, session, redirect
 from flask_cors import CORS
 from flask_session import Session
 from flask_login import LoginManager, login_user, logout_user, login_required, current_user
@@ -15,11 +16,13 @@ from soul_body import SoulBody
 from neural_body import NeuralBody
 from database import (
     get_db, is_db_available, Task, Project, Setting, ActivityLog, Journal, VoiceSettings,
-    ComplianceEvent, PolicyRule, ThreatEntity, LegalKnowledge, User, Contact
+    ComplianceEvent, PolicyRule, ThreatEntity, LegalKnowledge, User, Contact, SessionLocal
 )
 from sqlalchemy import desc
 from compliance_service import compliance_service, cybersec_monitor, ActionType
 from auth_service import auth_service
+from replit_auth import setup_replit_auth, save_user, require_login
+import jwt
 from email_service import email_service
 from contacts_service import contacts_service
 from web_service import web_service
@@ -35,12 +38,12 @@ from media_analysis_service import media_analysis_service
 from werkzeug.utils import secure_filename
 
 app = Flask(__name__, static_folder='dist', static_url_path='')
-app.secret_key = os.environ.get('SECRET_KEY', os.urandom(24).hex())
+app.secret_key = os.environ.get('SESSION_SECRET', os.urandom(24).hex())
 app.config['SESSION_TYPE'] = 'filesystem'
 app.config['SESSION_PERMANENT'] = True
 app.config['PERMANENT_SESSION_LIFETIME'] = timedelta(hours=24)
 app.config['SESSION_COOKIE_SECURE'] = False
-app.config['SESSION_COOKIE_HTTPONLY'] = False  # Allow JS access to debug
+app.config['SESSION_COOKIE_HTTPONLY'] = False
 app.config['SESSION_COOKIE_SAMESITE'] = 'Lax'
 Session(app)
 CORS(app, 
@@ -48,6 +51,9 @@ CORS(app,
      allow_headers=['Content-Type', 'Authorization'],
      expose_headers=['Content-Type'],
      max_age=3600)
+
+# Initialize Replit Auth
+setup_replit_auth(app)
 
 anthropic_key = os.environ.get('ANTHROPIC_API_KEY')
 if not anthropic_key:
@@ -731,51 +737,86 @@ def register_disabled():
         'user': result
     }), 201
 
-@app.route('/api/auth/login', methods=['POST'])
-def login():
-    """Authenticate user and create session"""
-    data = request.json
-    
-    if not data.get('username') or not data.get('password'):
-        return jsonify({'error': 'Username and password required'}), 400
-    
-    result, error = auth_service.login(
-        username=data['username'],
-        password=data['password']
-    )
-    
-    if error:
-        return jsonify({'error': error}), 401
-    
-    # Store user_id in Flask session to persist login
-    session['user_id'] = result['user_id']
-    session['username'] = result['username']
-    session.permanent = True
-    
-    return jsonify({
-        'message': 'Login successful',
-        'user': result
-    })
+@app.route('/api/login')
+def login_route():
+    """Redirect to Replit OAuth login"""
+    return redirect(f"{os.environ.get('ISSUER_URL', 'https://replit.com/oidc')}/auth?client_id={os.environ.get('REPL_ID')}&redirect_uri={request.base_url.rstrip('/') + '/callback'}&response_type=code&scope=openid+profile+email+offline_access")
 
-@app.route('/api/auth/logout', methods=['POST'])
-def logout():
-    """End user session"""
-    auth_service.logout()
+@app.route('/api/callback')
+def callback_route():
+    """Handle Replit OAuth callback"""
+    code = request.args.get('code')
+    if not code:
+        return redirect('/login?error=no_code')
+    
+    try:
+        issuer_url = os.environ.get('ISSUER_URL', 'https://replit.com/oidc')
+        import requests
+        
+        # Exchange code for token
+        token_response = requests.post(
+            f"{issuer_url}/token",
+            data={
+                'grant_type': 'authorization_code',
+                'code': code,
+                'client_id': os.environ.get('REPL_ID'),
+                'redirect_uri': request.base_url,
+                'code_verifier': session.get('pkce_verifier', '')
+            }
+        )
+        
+        if token_response.status_code != 200:
+            return redirect('/login?error=token_error')
+        
+        tokens = token_response.json()
+        id_token = tokens.get('id_token')
+        
+        # Decode ID token to get user claims
+        user_claims = jwt.decode(id_token, options={"verify_signature": False})
+        
+        # Save/update user in database
+        user = save_user(user_claims)
+        
+        # Set session
+        session['user_id'] = user.id
+        session['user_email'] = user.email
+        session.permanent = True
+        
+        return redirect('/')
+    except Exception as e:
+        print(f"Auth callback error: {e}")
+        return redirect('/login?error=auth_failed')
+
+@app.route('/api/logout')
+def logout_route():
+    """Log out user"""
     session.clear()
-    return jsonify({'message': 'Logged out successfully'})
+    issuer_url = os.environ.get('ISSUER_URL', 'https://replit.com/oidc')
+    redirect_uri = request.base_url.rstrip('/').replace('/api/logout', '/')
+    return redirect(f"{issuer_url}/session/end?client_id={os.environ.get('REPL_ID')}&post_logout_redirect_uri={redirect_uri}")
 
 @app.route('/api/auth/session', methods=['GET'])
 def check_session():
     """Check if user is authenticated"""
-    user_info = auth_service.verify_session()
+    if 'user_id' in session:
+        db = SessionLocal()
+        try:
+            user = db.query(User).filter_by(id=session['user_id']).first()
+            if user and user.is_active:
+                return jsonify({
+                    'authenticated': True,
+                    'user': {
+                        'id': user.id,
+                        'email': user.email,
+                        'first_name': user.first_name,
+                        'last_name': user.last_name,
+                        'profile_image_url': user.profile_image_url
+                    }
+                })
+        finally:
+            db.close()
     
-    if not user_info:
-        return jsonify({'authenticated': False}), 401
-    
-    return jsonify({
-        'authenticated': True,
-        'user': user_info
-    })
+    return jsonify({'authenticated': False}), 401
 
 @app.route('/api/auth/change-password', methods=['POST'])
 def change_password():
