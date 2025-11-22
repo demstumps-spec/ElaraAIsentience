@@ -761,6 +761,7 @@ def login():
 def logout():
     """End user session"""
     auth_service.logout()
+    session.clear()
     return jsonify({'message': 'Logged out successfully'})
 
 @app.route('/api/auth/session', methods=['GET'])
