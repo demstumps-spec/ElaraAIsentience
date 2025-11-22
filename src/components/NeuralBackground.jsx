@@ -20,7 +20,8 @@ export default function NeuralBackground({ activity = 'normal', intensity = 0.5 
       vx: (Math.random() - 0.5) * 0.5,
       vy: (Math.random() - 0.5) * 0.5,
       pulsePhase: Math.random() * Math.PI * 2,
-      size: 1 + Math.random() * 2
+      size: 1 + Math.random() * 2,
+      colorPhase: Math.random() * Math.PI * 2
     }))
 
     setNodes(initialNodes)
@@ -82,21 +83,27 @@ export default function NeuralBackground({ activity = 'normal', intensity = 0.5 
         newY = Math.max(0, Math.min(canvas.height, newY))
 
         const newPulsePhase = node.pulsePhase + pulseSpeed
+        const newColorPhase = node.colorPhase + 0.01
 
         const pulse = Math.sin(newPulsePhase) * 0.5 + 0.5
         const alpha = (0.3 + pulse * 0.7) * brightness
 
+        const colorCycle = Math.sin(newColorPhase) * 0.5 + 0.5
+        const r = Math.floor(255 * (0.7 + colorCycle * 0.3))
+        const g = Math.floor(165 + colorCycle * 20)
+        const b = Math.floor(193 - colorCycle * 50)
+
         const gradient = ctx.createRadialGradient(newX, newY, 0, newX, newY, node.size * 3)
-        gradient.addColorStop(0, `rgba(218, 165, 32, ${alpha})`)
-        gradient.addColorStop(0.5, `rgba(184, 134, 11, ${alpha * 0.5})`)
-        gradient.addColorStop(1, 'rgba(218, 165, 32, 0)')
+        gradient.addColorStop(0, `rgba(${r}, ${g}, ${b}, ${alpha})`)
+        gradient.addColorStop(0.5, `rgba(218, 165, 32, ${alpha * 0.5})`)
+        gradient.addColorStop(1, 'rgba(255, 255, 255, 0)')
 
         ctx.beginPath()
         ctx.arc(newX, newY, node.size, 0, Math.PI * 2)
         ctx.fillStyle = gradient
         ctx.fill()
 
-        return { ...node, x: newX, y: newY, pulsePhase: newPulsePhase }
+        return { ...node, x: newX, y: newY, pulsePhase: newPulsePhase, colorPhase: newColorPhase }
       })
 
       for (let i = 0; i < updatedNodes.length; i++) {
@@ -107,7 +114,15 @@ export default function NeuralBackground({ activity = 'normal', intensity = 0.5 
 
           if (distance < connectionDistance) {
             const alpha = (1 - distance / connectionDistance) * 0.3 * brightness
-            ctx.strokeStyle = `rgba(218, 165, 32, ${alpha})`
+            const gradient = ctx.createLinearGradient(
+              updatedNodes[i].x, updatedNodes[i].y,
+              updatedNodes[j].x, updatedNodes[j].y
+            )
+            gradient.addColorStop(0, `rgba(255, 182, 193, ${alpha})`)
+            gradient.addColorStop(0.5, `rgba(218, 165, 32, ${alpha * 0.8})`)
+            gradient.addColorStop(1, `rgba(255, 218, 185, ${alpha})`)
+            
+            ctx.strokeStyle = gradient
             ctx.lineWidth = 0.5
             ctx.beginPath()
             ctx.moveTo(updatedNodes[i].x, updatedNodes[i].y)
