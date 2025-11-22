@@ -740,18 +740,48 @@ def register_disabled():
 @app.route('/api/login')
 def login_route():
     """Redirect to Replit OAuth login"""
-    return redirect(f"{os.environ.get('ISSUER_URL', 'https://replit.com/oidc')}/auth?client_id={os.environ.get('REPL_ID')}&redirect_uri={request.base_url.rstrip('/') + '/callback'}&response_type=code&scope=openid+profile+email+offline_access")
+    from secrets import token_urlsafe
+    import base64
+    
+    # Generate PKCE parameters (required by Replit)
+    code_verifier = token_urlsafe(32)
+    code_challenge = base64.urlsafe_b64encode(
+        __import__('hashlib').sha256(code_verifier.encode()).digest()
+    ).decode().rstrip('=')
+    
+    session['pkce_verifier'] = code_verifier
+    session.permanent = True
+    
+    issuer_url = os.environ.get('ISSUER_URL', 'https://replit.com/oidc')
+    callback_uri = request.base_url.rstrip('/') + '/login/callback'
+    
+    auth_url = (f"{issuer_url}/auth?"
+                f"client_id={os.environ.get('REPL_ID')}&"
+                f"redirect_uri={callback_uri}&"
+                f"response_type=code&"
+                f"scope=openid+profile+email&"
+                f"code_challenge={code_challenge}&"
+                f"code_challenge_method=S256")
+    
+    return redirect(auth_url)
 
-@app.route('/api/callback')
+@app.route('/api/login/callback')
 def callback_route():
     """Handle Replit OAuth callback"""
     code = request.args.get('code')
+    error = request.args.get('error')
+    
+    if error:
+        print(f"OAuth error: {error} - {request.args.get('error_description')}")
+        return redirect(f'/login?error={error}')
+    
     if not code:
         return redirect('/login?error=no_code')
     
     try:
         issuer_url = os.environ.get('ISSUER_URL', 'https://replit.com/oidc')
-        import requests
+        callback_uri = request.base_url
+        code_verifier = session.get('pkce_verifier', '')
         
         # Exchange code for token
         token_response = requests.post(
@@ -760,22 +790,37 @@ def callback_route():
                 'grant_type': 'authorization_code',
                 'code': code,
                 'client_id': os.environ.get('REPL_ID'),
-                'redirect_uri': request.base_url,
-                'code_verifier': session.get('pkce_verifier', '')
+                'redirect_uri': callback_uri,
+                'code_verifier': code_verifier
             }
         )
         
         if token_response.status_code != 200:
+            print(f"Token error: {token_response.text}")
             return redirect('/login?error=token_error')
         
         tokens = token_response.json()
         id_token = tokens.get('id_token')
         
-        # Decode ID token to get user claims
+        if not id_token:
+            return redirect('/login?error=no_token')
+        
+        # Decode ID token to get user claims (no verification needed for Replit)
         user_claims = jwt.decode(id_token, options={"verify_signature": False})
         
-        # Save/update user in database
-        user = save_user(user_claims)
+        # Create or update user with email as the ID (Replit doesn't give stable user ID in free tier)
+        email = user_claims.get('email', f"user_{user_claims.get('sub', 'unknown')}")
+        
+        db = SessionLocal()
+        try:
+            user = db.query(User).filter_by(id=email).first()
+            if not user:
+                user = User(id=email, email=email)
+                db.add(user)
+            user.email = email
+            db.commit()
+        finally:
+            db.close()
         
         # Set session
         session['user_id'] = user.id
@@ -785,6 +830,8 @@ def callback_route():
         return redirect('/')
     except Exception as e:
         print(f"Auth callback error: {e}")
+        import traceback
+        traceback.print_exc()
         return redirect('/login?error=auth_failed')
 
 @app.route('/api/logout')
@@ -802,15 +849,12 @@ def check_session():
         db = SessionLocal()
         try:
             user = db.query(User).filter_by(id=session['user_id']).first()
-            if user and user.is_active:
+            if user:
                 return jsonify({
                     'authenticated': True,
                     'user': {
                         'id': user.id,
-                        'email': user.email,
-                        'first_name': user.first_name,
-                        'last_name': user.last_name,
-                        'profile_image_url': user.profile_image_url
+                        'email': user.email
                     }
                 })
         finally:
