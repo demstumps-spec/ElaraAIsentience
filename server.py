@@ -757,8 +757,8 @@ def login_route():
     
     issuer_url = os.environ.get('ISSUER_URL', 'https://replit.com/oidc')
     
-    # Build callback URI - must match exactly what we use in callback
-    callback_uri = request.base_url.rstrip('/') + '/login/callback'
+    # Build callback URI properly - use url_root to avoid doubling paths
+    callback_uri = request.url_root.rstrip('/') + '/api/login/callback'
     
     # Build auth URL with proper escaping
     auth_url = (f"{issuer_url}/auth?"
@@ -769,7 +769,9 @@ def login_route():
                 f"code_challenge={code_challenge}&"
                 f"code_challenge_method=S256")
     
-    print(f"🔐 OAuth login initiated: {auth_url[:100]}...")
+    print(f"🔐 OAuth login initiated")
+    print(f"   Callback URI: {callback_uri}")
+    print(f"   Code challenge: {code_challenge[:20]}...")
     return redirect(auth_url)
 
 @app.route('/api/login/callback')
