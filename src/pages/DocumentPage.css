@@ -1,0 +1,258 @@
+.document-page {
+  display: flex;
+  flex-direction: column;
+  height: 100vh;
+  padding: 2rem;
+  gap: 2rem;
+}
+
+.page-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 1rem;
+}
+
+.page-header h1 {
+  font-size: 2rem;
+  font-weight: 300;
+  margin: 0;
+  color: var(--text-primary);
+  text-transform: lowercase;
+  letter-spacing: 0.02em;
+}
+
+.page-header p {
+  font-size: 0.9rem;
+  color: var(--text-secondary);
+  margin: 0.25rem 0 0;
+  font-weight: 300;
+}
+
+.create-btn {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.75rem 1.5rem;
+  font-size: 0.95rem;
+}
+
+.page-content {
+  display: grid;
+  grid-template-columns: 350px 1fr;
+  gap: 2rem;
+  flex: 1;
+  overflow: hidden;
+}
+
+.document-sidebar {
+  display: flex;
+  flex-direction: column;
+  gap: 1.5rem;
+  overflow: hidden;
+}
+
+.search-box {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  background: var(--glass-bg);
+  backdrop-filter: blur(20px);
+  border: 1px solid var(--border-color);
+  border-radius: 16px;
+  padding: 0.75rem 1rem;
+}
+
+.search-box input {
+  flex: 1;
+  border: none;
+  background: transparent;
+  padding: 0;
+  font-size: 0.9rem;
+  color: var(--text-primary);
+}
+
+.search-box input:focus {
+  outline: none;
+  box-shadow: none;
+}
+
+.document-list {
+  flex: 1;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+  padding-right: 0.5rem;
+}
+
+.document-item {
+  padding: 1.25rem;
+  cursor: pointer;
+  transition: all 0.3s ease;
+  border: 1px solid var(--border-color);
+}
+
+.document-item.active {
+  border-color: var(--accent-rose);
+  background: rgba(244, 161, 158, 0.1);
+}
+
+.document-item h3 {
+  font-size: 1rem;
+  font-weight: 500;
+  margin: 0 0 0.5rem;
+  color: var(--text-primary);
+}
+
+.document-item p {
+  font-size: 0.85rem;
+  color: var(--text-secondary);
+  margin: 0 0 0.75rem;
+  line-height: 1.5;
+}
+
+.tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin-bottom: 0.5rem;
+}
+
+.tag {
+  display: flex;
+  align-items: center;
+  gap: 0.25rem;
+  font-size: 0.7rem;
+  padding: 0.25rem 0.5rem;
+  background: rgba(244, 161, 158, 0.15);
+  color: var(--accent-rose);
+  border-radius: 8px;
+  font-weight: 500;
+}
+
+.date {
+  font-size: 0.75rem;
+  color: var(--text-secondary);
+  opacity: 0.7;
+}
+
+.document-editor {
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+
+.editor-container {
+  display: flex;
+  flex-direction: column;
+  gap: 1.5rem;
+  padding: 2rem;
+  flex: 1;
+  overflow-y: auto;
+}
+
+.title-input {
+  font-size: 1.5rem;
+  font-weight: 500;
+  border: none;
+  background: transparent;
+  padding: 0.5rem 0;
+  border-bottom: 2px solid var(--border-color);
+  border-radius: 0;
+  transition: border-color 0.3s ease;
+}
+
+.title-input:focus {
+  border-bottom-color: var(--accent-rose);
+  box-shadow: none;
+}
+
+.content-input {
+  flex: 1;
+  font-size: 1rem;
+  line-height: 1.7;
+  border: none;
+  background: transparent;
+  resize: none;
+  padding: 0;
+  font-family: 'Inter', sans-serif;
+}
+
+.content-input:focus {
+  outline: none;
+  box-shadow: none;
+  border: none;
+}
+
+.tags-input {
+  font-size: 0.9rem;
+  border: none;
+  background: rgba(244, 161, 158, 0.05);
+  padding: 0.75rem 1rem;
+}
+
+.editor-actions {
+  display: flex;
+  gap: 1rem;
+  padding-top: 1rem;
+  border-top: 1px solid var(--border-color);
+}
+
+.editor-actions button {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.delete-btn {
+  background: rgba(239, 68, 68, 0.1);
+  border-color: rgba(239, 68, 68, 0.3);
+  color: #ef4444;
+}
+
+.delete-btn:hover {
+  background: rgba(239, 68, 68, 0.2);
+  border-color: #ef4444;
+}
+
+.empty-state {
+  text-align: center;
+  padding: 3rem 1rem;
+  color: var(--text-secondary);
+}
+
+.empty-editor {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  height: 100%;
+  color: var(--text-secondary);
+  font-size: 1.1rem;
+}
+
+@media (max-width: 968px) {
+  .page-content {
+    grid-template-columns: 1fr;
+    gap: 1rem;
+  }
+
+  .document-sidebar {
+    max-height: 300px;
+  }
+}
+
+@media (max-width: 640px) {
+  .document-page {
+    padding: 1rem;
+  }
+
+  .page-header h1 {
+    font-size: 1.5rem;
+  }
+
+  .editor-container {
+    padding: 1.5rem;
+  }
+}
