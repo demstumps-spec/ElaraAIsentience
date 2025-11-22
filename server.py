@@ -1272,6 +1272,10 @@ def callback_route():
                 print(f"🔄 Updated existing user: {email}")
             
             db.commit()
+            
+            # Get user data BEFORE closing the session
+            user_id = user.id
+            user_email = user.email
         except Exception as db_err:
             db.rollback()
             print(f"❌ Database error: {db_err}")
@@ -1280,11 +1284,11 @@ def callback_route():
             db.close()
         
         # Set Flask session - this persists across requests
-        session['user_id'] = user.id
-        session['user_email'] = user.email
+        session['user_id'] = user_id
+        session['user_email'] = user_email
         session.modified = True
         
-        print(f"✅ Session set for user: {user.id}")
+        print(f"✅ Session set for user: {user_id}")
         return redirect('/')
         
     except Exception as e:
