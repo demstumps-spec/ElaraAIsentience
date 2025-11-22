@@ -63,7 +63,8 @@ class AuthService:
     
     def login(self, username, password):
         """Authenticate user and create session"""
-        with get_db_session() as db:
+        db = SessionLocal()
+        try:
             # Find user by username first (faster query)
             user = db.query(User).filter(User.username == username).first()
             
@@ -124,6 +125,8 @@ class AuthService:
                 'is_admin': user.is_admin,
                 'session_token': session_token
             }, None
+        finally:
+            db.close()
     
     def logout(self):
         """End user session"""
