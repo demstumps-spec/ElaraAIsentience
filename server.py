@@ -39,11 +39,15 @@ app.secret_key = os.environ.get('SECRET_KEY', os.urandom(24).hex())
 app.config['SESSION_TYPE'] = 'filesystem'
 app.config['SESSION_PERMANENT'] = True
 app.config['PERMANENT_SESSION_LIFETIME'] = timedelta(hours=24)
-app.config['SESSION_COOKIE_SECURE'] = False  # Set to True in production with HTTPS
-app.config['SESSION_COOKIE_HTTPONLY'] = True
+app.config['SESSION_COOKIE_SECURE'] = False
+app.config['SESSION_COOKIE_HTTPONLY'] = False  # Allow JS access to debug
 app.config['SESSION_COOKIE_SAMESITE'] = 'Lax'
 Session(app)
-CORS(app, supports_credentials=True, allow_headers=['Content-Type'])
+CORS(app, 
+     supports_credentials=True, 
+     allow_headers=['Content-Type', 'Authorization'],
+     expose_headers=['Content-Type'],
+     max_age=3600)
 
 anthropic_key = os.environ.get('ANTHROPIC_API_KEY')
 if not anthropic_key:
