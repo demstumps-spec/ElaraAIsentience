@@ -167,9 +167,6 @@ class User(Base):
     # Replit Auth integration: id is the user's stable Replit ID (string)
     id = Column(String(100), primary_key=True, index=True)
     email = Column(String(100), unique=True, nullable=True)
-    first_name = Column(String(100), nullable=True)
-    last_name = Column(String(100), nullable=True)
-    profile_image_url = Column(String(500), nullable=True)
     
     # Legacy fields for backwards compatibility
     username = Column(String(50), unique=True, nullable=True)
