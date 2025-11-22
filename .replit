@@ -37,8 +37,16 @@ localPort = 5000
 externalPort = 80
 
 [[ports]]
+localPort = 8000
+externalPort = 8080
+
+[[ports]]
 localPort = 33935
 externalPort = 3002
+
+[[ports]]
+localPort = 33959
+externalPort = 4200
 
 [[ports]]
 localPort = 36447
@@ -77,4 +85,5 @@ localPort = 46843
 externalPort = 5173
 
 [deployment]
-deploymentTarget = "cloudrun"
+deploymentTarget = "vm"
+run = ["gunicorn", "--bind=0.0.0.0:5000", "--workers=4", "--timeout=120", "server:app"]

@@ -1945,6 +1945,11 @@ def analyze_audio():
     result = media_analysis_service.analyze_audio(file_path)
     return jsonify(result)
 
+@app.route('/health')
+def health_check():
+    """Simple health check endpoint for deployment monitoring"""
+    return jsonify({'status': 'healthy', 'service': 'elara'}), 200
+
 @app.route('/')
 def serve_root():
     return app.send_static_file('index.html')
