@@ -16,7 +16,8 @@ from soul_body import SoulBody
 from neural_body import NeuralBody
 from database import (
     get_db, is_db_available, Task, Project, Setting, ActivityLog, Journal, VoiceSettings,
-    ComplianceEvent, PolicyRule, ThreatEntity, LegalKnowledge, User, Contact, SessionLocal
+    ComplianceEvent, PolicyRule, ThreatEntity, LegalKnowledge, User, Contact, SessionLocal,
+    Note, Idea, DiaryEntry, Study, Presentation, Alarm, Document
 )
 from sqlalchemy import desc
 from compliance_service import compliance_service, cybersec_monitor, ActionType
@@ -594,6 +595,402 @@ def journals():
             db.add(new_journal)
             db.flush()
             return jsonify({'id': new_journal.id, 'message': 'Journal entry created'}), 201
+
+@app.route('/api/notes', methods=['GET', 'POST'])
+@require_login
+def notes():
+    if not is_db_available():
+        return jsonify({'error': 'Database not configured'}), 503
+    
+    user_id = session.get('user_id')
+    if not user_id:
+        return jsonify({'error': 'Not authenticated'}), 401
+    
+    if request.method == 'GET':
+        with get_db() as db:
+            all_notes = db.query(Note).filter_by(user_id=user_id).order_by(desc(Note.updated_at)).all()
+            return jsonify({'notes': [{
+                'id': n.id,
+                'title': n.title,
+                'content': n.content,
+                'tags': n.tags,
+                'color': n.color,
+                'is_pinned': n.is_pinned,
+                'created_at': n.created_at.isoformat(),
+                'updated_at': n.updated_at.isoformat()
+            } for n in all_notes]})
+    else:
+        data = request.json
+        with get_db() as db:
+            new_note = Note(
+                user_id=user_id,
+                title=data.get('title', ''),
+                content=data.get('content', ''),
+                tags=data.get('tags', ''),
+                color=data.get('color', 'default'),
+                is_pinned=data.get('is_pinned', False)
+            )
+            db.add(new_note)
+            db.flush()
+            return jsonify({'id': new_note.id, 'message': 'Note created'}), 201
+
+@app.route('/api/notes/<int:note_id>', methods=['PUT', 'DELETE'])
+@require_login
+def note_detail(note_id):
+    if not is_db_available():
+        return jsonify({'error': 'Database not configured'}), 503
+    
+    user_id = session.get('user_id')
+    if not user_id:
+        return jsonify({'error': 'Not authenticated'}), 401
+    
+    with get_db() as db:
+        note = db.query(Note).filter_by(id=note_id, user_id=user_id).first()
+        if not note:
+            return jsonify({'error': 'Note not found'}), 404
+        
+        if request.method == 'PUT':
+            data = request.json
+            if 'title' in data:
+                note.title = data['title']
+            if 'content' in data:
+                note.content = data['content']
+            if 'tags' in data:
+                note.tags = data['tags']
+            if 'color' in data:
+                note.color = data['color']
+            if 'is_pinned' in data:
+                note.is_pinned = data['is_pinned']
+            return jsonify({'message': 'Note updated'}), 200
+        else:
+            db.delete(note)
+            return jsonify({'message': 'Note deleted'}), 200
+
+@app.route('/api/ideas', methods=['GET', 'POST'])
+@require_login
+def ideas():
+    if not is_db_available():
+        return jsonify({'error': 'Database not configured'}), 503
+    
+    user_id = session.get('user_id')
+    if not user_id:
+        return jsonify({'error': 'Not authenticated'}), 401
+    
+    if request.method == 'GET':
+        with get_db() as db:
+            all_ideas = db.query(Idea).filter_by(user_id=user_id).order_by(desc(Idea.updated_at)).all()
+            return jsonify({'ideas': [{
+                'id': i.id,
+                'title': i.title,
+                'description': i.description,
+                'category': i.category,
+                'priority': i.priority,
+                'is_favorite': i.is_favorite,
+                'status': i.status,
+                'created_at': i.created_at.isoformat(),
+                'updated_at': i.updated_at.isoformat()
+            } for i in all_ideas]})
+    else:
+        data = request.json
+        with get_db() as db:
+            new_idea = Idea(
+                user_id=user_id,
+                title=data.get('title', ''),
+                description=data.get('description', ''),
+                category=data.get('category', 'creative'),
+                priority=data.get('priority', 'medium'),
+                is_favorite=data.get('is_favorite', False),
+                status=data.get('status', 'new')
+            )
+            db.add(new_idea)
+            db.flush()
+            return jsonify({'id': new_idea.id, 'message': 'Idea created'}), 201
+
+@app.route('/api/ideas/<int:idea_id>', methods=['PUT', 'DELETE'])
+@require_login
+def idea_detail(idea_id):
+    if not is_db_available():
+        return jsonify({'error': 'Database not configured'}), 503
+    
+    user_id = session.get('user_id')
+    if not user_id:
+        return jsonify({'error': 'Not authenticated'}), 401
+    
+    with get_db() as db:
+        idea = db.query(Idea).filter_by(id=idea_id, user_id=user_id).first()
+        if not idea:
+            return jsonify({'error': 'Idea not found'}), 404
+        
+        if request.method == 'PUT':
+            data = request.json
+            for field in ['title', 'description', 'category', 'priority', 'is_favorite', 'status']:
+                if field in data:
+                    setattr(idea, field, data[field])
+            return jsonify({'message': 'Idea updated'}), 200
+        else:
+            db.delete(idea)
+            return jsonify({'message': 'Idea deleted'}), 200
+
+@app.route('/api/diaries', methods=['GET', 'POST'])
+@require_login
+def diaries():
+    if not is_db_available():
+        return jsonify({'error': 'Database not configured'}), 503
+    
+    user_id = session.get('user_id')
+    if not user_id:
+        return jsonify({'error': 'Not authenticated'}), 401
+    
+    if request.method == 'GET':
+        with get_db() as db:
+            all_entries = db.query(DiaryEntry).filter_by(user_id=user_id).order_by(desc(DiaryEntry.created_at)).all()
+            return jsonify({'entries': [{
+                'id': e.id,
+                'title': e.title,
+                'content': e.content,
+                'mood': e.mood,
+                'is_private': e.is_private,
+                'created_at': e.created_at.isoformat(),
+                'updated_at': e.updated_at.isoformat()
+            } for e in all_entries]})
+    else:
+        data = request.json
+        with get_db() as db:
+            new_entry = DiaryEntry(
+                user_id=user_id,
+                title=data.get('title', ''),
+                content=data.get('content', ''),
+                mood=data.get('mood', 'neutral'),
+                is_private=data.get('is_private', True)
+            )
+            db.add(new_entry)
+            db.flush()
+            return jsonify({'id': new_entry.id, 'message': 'Diary entry created'}), 201
+
+@app.route('/api/diaries/<int:entry_id>', methods=['PUT', 'DELETE'])
+@require_login
+def diary_detail(entry_id):
+    if not is_db_available():
+        return jsonify({'error': 'Database not configured'}), 503
+    
+    user_id = session.get('user_id')
+    if not user_id:
+        return jsonify({'error': 'Not authenticated'}), 401
+    
+    with get_db() as db:
+        entry = db.query(DiaryEntry).filter_by(id=entry_id, user_id=user_id).first()
+        if not entry:
+            return jsonify({'error': 'Diary entry not found'}), 404
+        
+        if request.method == 'PUT':
+            data = request.json
+            for field in ['title', 'content', 'mood', 'is_private']:
+                if field in data:
+                    setattr(entry, field, data[field])
+            return jsonify({'message': 'Diary entry updated'}), 200
+        else:
+            db.delete(entry)
+            return jsonify({'message': 'Diary entry deleted'}), 200
+
+@app.route('/api/studies', methods=['GET', 'POST'])
+@require_login
+def studies():
+    if not is_db_available():
+        return jsonify({'error': 'Database not configured'}), 503
+    
+    user_id = session.get('user_id')
+    if not user_id:
+        return jsonify({'error': 'Not authenticated'}), 401
+    
+    if request.method == 'GET':
+        with get_db() as db:
+            all_studies = db.query(Study).filter_by(user_id=user_id).order_by(desc(Study.updated_at)).all()
+            return jsonify({'studies': [{
+                'id': s.id,
+                'title': s.title,
+                'subject': s.subject,
+                'content': s.content,
+                'notes': s.notes,
+                'resources': s.resources,
+                'progress': s.progress,
+                'status': s.status,
+                'due_date': s.due_date.isoformat() if s.due_date else None,
+                'created_at': s.created_at.isoformat(),
+                'updated_at': s.updated_at.isoformat()
+            } for s in all_studies]})
+    else:
+        data = request.json
+        with get_db() as db:
+            new_study = Study(
+                user_id=user_id,
+                title=data.get('title', ''),
+                subject=data.get('subject', ''),
+                content=data.get('content', ''),
+                notes=data.get('notes', ''),
+                resources=data.get('resources', ''),
+                progress=data.get('progress', 0),
+                status=data.get('status', 'in_progress')
+            )
+            if data.get('due_date'):
+                new_study.due_date = datetime.fromisoformat(data['due_date'])
+            db.add(new_study)
+            db.flush()
+            return jsonify({'id': new_study.id, 'message': 'Study created'}), 201
+
+@app.route('/api/studies/<int:study_id>', methods=['PUT', 'DELETE'])
+@require_login
+def study_detail(study_id):
+    if not is_db_available():
+        return jsonify({'error': 'Database not configured'}), 503
+    
+    user_id = session.get('user_id')
+    if not user_id:
+        return jsonify({'error': 'Not authenticated'}), 401
+    
+    with get_db() as db:
+        study = db.query(Study).filter_by(id=study_id, user_id=user_id).first()
+        if not study:
+            return jsonify({'error': 'Study not found'}), 404
+        
+        if request.method == 'PUT':
+            data = request.json
+            for field in ['title', 'subject', 'content', 'notes', 'resources', 'progress', 'status']:
+                if field in data:
+                    setattr(study, field, data[field])
+            if 'due_date' in data and data['due_date']:
+                study.due_date = datetime.fromisoformat(data['due_date'])
+            return jsonify({'message': 'Study updated'}), 200
+        else:
+            db.delete(study)
+            return jsonify({'message': 'Study deleted'}), 200
+
+@app.route('/api/presentations', methods=['GET', 'POST'])
+@require_login
+def presentations():
+    if not is_db_available():
+        return jsonify({'error': 'Database not configured'}), 503
+    
+    user_id = session.get('user_id')
+    if not user_id:
+        return jsonify({'error': 'Not authenticated'}), 401
+    
+    if request.method == 'GET':
+        with get_db() as db:
+            all_presentations = db.query(Presentation).filter_by(user_id=user_id).order_by(desc(Presentation.updated_at)).all()
+            return jsonify({'presentations': [{
+                'id': p.id,
+                'title': p.title,
+                'description': p.description,
+                'slides_data': p.slides_data,
+                'template': p.template,
+                'created_at': p.created_at.isoformat(),
+                'updated_at': p.updated_at.isoformat()
+            } for p in all_presentations]})
+    else:
+        data = request.json
+        with get_db() as db:
+            new_presentation = Presentation(
+                user_id=user_id,
+                title=data.get('title', ''),
+                description=data.get('description', ''),
+                slides_data=data.get('slides_data', ''),
+                template=data.get('template', 'modern')
+            )
+            db.add(new_presentation)
+            db.flush()
+            return jsonify({'id': new_presentation.id, 'message': 'Presentation created'}), 201
+
+@app.route('/api/presentations/<int:presentation_id>', methods=['PUT', 'DELETE'])
+@require_login
+def presentation_detail(presentation_id):
+    if not is_db_available():
+        return jsonify({'error': 'Database not configured'}), 503
+    
+    user_id = session.get('user_id')
+    if not user_id:
+        return jsonify({'error': 'Not authenticated'}), 401
+    
+    with get_db() as db:
+        presentation = db.query(Presentation).filter_by(id=presentation_id, user_id=user_id).first()
+        if not presentation:
+            return jsonify({'error': 'Presentation not found'}), 404
+        
+        if request.method == 'PUT':
+            data = request.json
+            for field in ['title', 'description', 'slides_data', 'template']:
+                if field in data:
+                    setattr(presentation, field, data[field])
+            return jsonify({'message': 'Presentation updated'}), 200
+        else:
+            db.delete(presentation)
+            return jsonify({'message': 'Presentation deleted'}), 200
+
+@app.route('/api/alarms', methods=['GET', 'POST'])
+@require_login
+def alarms():
+    if not is_db_available():
+        return jsonify({'error': 'Database not configured'}), 503
+    
+    user_id = session.get('user_id')
+    if not user_id:
+        return jsonify({'error': 'Not authenticated'}), 401
+    
+    if request.method == 'GET':
+        with get_db() as db:
+            all_alarms = db.query(Alarm).filter_by(user_id=user_id).order_by(Alarm.alarm_time).all()
+            return jsonify({'alarms': [{
+                'id': a.id,
+                'title': a.title,
+                'description': a.description,
+                'alarm_time': a.alarm_time.isoformat(),
+                'repeat_pattern': a.repeat_pattern,
+                'is_active': a.is_active,
+                'priority': a.priority,
+                'created_at': a.created_at.isoformat(),
+                'updated_at': a.updated_at.isoformat()
+            } for a in all_alarms]})
+    else:
+        data = request.json
+        with get_db() as db:
+            new_alarm = Alarm(
+                user_id=user_id,
+                title=data.get('title', ''),
+                description=data.get('description', ''),
+                alarm_time=datetime.fromisoformat(data['alarm_time']),
+                repeat_pattern=data.get('repeat_pattern'),
+                is_active=data.get('is_active', True),
+                priority=data.get('priority', 'normal')
+            )
+            db.add(new_alarm)
+            db.flush()
+            return jsonify({'id': new_alarm.id, 'message': 'Alarm created'}), 201
+
+@app.route('/api/alarms/<int:alarm_id>', methods=['PUT', 'DELETE'])
+@require_login
+def alarm_detail(alarm_id):
+    if not is_db_available():
+        return jsonify({'error': 'Database not configured'}), 503
+    
+    user_id = session.get('user_id')
+    if not user_id:
+        return jsonify({'error': 'Not authenticated'}), 401
+    
+    with get_db() as db:
+        alarm = db.query(Alarm).filter_by(id=alarm_id, user_id=user_id).first()
+        if not alarm:
+            return jsonify({'error': 'Alarm not found'}), 404
+        
+        if request.method == 'PUT':
+            data = request.json
+            for field in ['title', 'description', 'repeat_pattern', 'is_active', 'priority']:
+                if field in data:
+                    setattr(alarm, field, data[field])
+            if 'alarm_time' in data:
+                alarm.alarm_time = datetime.fromisoformat(data['alarm_time'])
+            return jsonify({'message': 'Alarm updated'}), 200
+        else:
+            db.delete(alarm)
+            return jsonify({'message': 'Alarm deleted'}), 200
 
 @app.route('/api/compliance-events', methods=['GET'])
 def get_compliance_events():

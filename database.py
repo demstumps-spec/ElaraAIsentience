@@ -246,6 +246,99 @@ class Contact(Base):
     created_at = Column(DateTime, default=datetime.utcnow)
     updated_at = Column(DateTime, default=datetime.utcnow, onupdate=datetime.utcnow)
 
+class Note(Base):
+    __tablename__ = 'notes'
+    
+    id = Column(Integer, primary_key=True, index=True)
+    user_id = Column(String(100), ForeignKey('users.id'), nullable=False)
+    title = Column(String(500), nullable=True)
+    content = Column(Text, nullable=False)
+    tags = Column(String(500), nullable=True)
+    color = Column(String(20), default='default')
+    is_pinned = Column(Boolean, default=False)
+    created_at = Column(DateTime, default=datetime.utcnow, index=True)
+    updated_at = Column(DateTime, default=datetime.utcnow, onupdate=datetime.utcnow)
+
+class Idea(Base):
+    __tablename__ = 'ideas'
+    
+    id = Column(Integer, primary_key=True, index=True)
+    user_id = Column(String(100), ForeignKey('users.id'), nullable=False)
+    title = Column(String(500), nullable=False)
+    description = Column(Text, nullable=True)
+    category = Column(String(50), default='creative')
+    priority = Column(String(20), default='medium')
+    is_favorite = Column(Boolean, default=False)
+    status = Column(String(50), default='new')
+    created_at = Column(DateTime, default=datetime.utcnow, index=True)
+    updated_at = Column(DateTime, default=datetime.utcnow, onupdate=datetime.utcnow)
+
+class DiaryEntry(Base):
+    __tablename__ = 'diary_entries'
+    
+    id = Column(Integer, primary_key=True, index=True)
+    user_id = Column(String(100), ForeignKey('users.id'), nullable=False)
+    title = Column(String(500), nullable=True)
+    content = Column(Text, nullable=False)
+    mood = Column(String(50), default='neutral')
+    is_private = Column(Boolean, default=True)
+    created_at = Column(DateTime, default=datetime.utcnow, index=True)
+    updated_at = Column(DateTime, default=datetime.utcnow, onupdate=datetime.utcnow)
+
+class Study(Base):
+    __tablename__ = 'studies'
+    
+    id = Column(Integer, primary_key=True, index=True)
+    user_id = Column(String(100), ForeignKey('users.id'), nullable=False)
+    title = Column(String(500), nullable=False)
+    subject = Column(String(200), nullable=True)
+    content = Column(Text, nullable=True)
+    notes = Column(Text, nullable=True)
+    resources = Column(Text, nullable=True)
+    progress = Column(Integer, default=0)
+    status = Column(String(50), default='in_progress')
+    due_date = Column(DateTime, nullable=True)
+    created_at = Column(DateTime, default=datetime.utcnow, index=True)
+    updated_at = Column(DateTime, default=datetime.utcnow, onupdate=datetime.utcnow)
+
+class Presentation(Base):
+    __tablename__ = 'presentations'
+    
+    id = Column(Integer, primary_key=True, index=True)
+    user_id = Column(String(100), ForeignKey('users.id'), nullable=False)
+    title = Column(String(500), nullable=False)
+    description = Column(Text, nullable=True)
+    slides_data = Column(Text, nullable=True)
+    template = Column(String(100), default='modern')
+    created_at = Column(DateTime, default=datetime.utcnow, index=True)
+    updated_at = Column(DateTime, default=datetime.utcnow, onupdate=datetime.utcnow)
+
+class Alarm(Base):
+    __tablename__ = 'alarms'
+    
+    id = Column(Integer, primary_key=True, index=True)
+    user_id = Column(String(100), ForeignKey('users.id'), nullable=False)
+    title = Column(String(500), nullable=False)
+    description = Column(Text, nullable=True)
+    alarm_time = Column(DateTime, nullable=False)
+    repeat_pattern = Column(String(100), nullable=True)
+    is_active = Column(Boolean, default=True)
+    priority = Column(String(20), default='normal')
+    created_at = Column(DateTime, default=datetime.utcnow)
+    updated_at = Column(DateTime, default=datetime.utcnow, onupdate=datetime.utcnow)
+
+class Document(Base):
+    __tablename__ = 'documents'
+    
+    id = Column(Integer, primary_key=True, index=True)
+    user_id = Column(String(100), ForeignKey('users.id'), nullable=False)
+    title = Column(String(500), nullable=False)
+    doc_type = Column(String(50), nullable=False)
+    content = Column(Text, nullable=True)
+    format = Column(String(20), default='markdown')
+    created_at = Column(DateTime, default=datetime.utcnow, index=True)
+    updated_at = Column(DateTime, default=datetime.utcnow, onupdate=datetime.utcnow)
+
 def init_db():
     """Initialize database tables"""
     if not engine:
