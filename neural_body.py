@@ -111,7 +111,10 @@ class NeuralBody:
             "last_pulse": self.last_pulse.isoformat(),
             "seconds_since_pulse": time_since_pulse.total_seconds(),
             "is_alive": self.autonomous_mode,
-            "recent_thoughts": self.thought_patterns[-5:] if self.thought_patterns else []
+            "recent_thoughts": self.thought_patterns[-5:] if self.thought_patterns else [],
+            "curiosity_topics": self.curiosity_topics,
+            "exploration_depth": self.exploration_depth,
+            "journaling": self.journal_callback is not None
         }
     
     def process_input(self, user_input, butterfly, soul):
