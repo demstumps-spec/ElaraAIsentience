@@ -6,6 +6,7 @@ Handles user login, logout, sessions, and security
 import secrets
 import hashlib
 import bcrypt
+import uuid
 from datetime import datetime, timedelta
 from flask import session, request
 from database import User, Session as UserSession
@@ -42,8 +43,12 @@ class AuthService:
             if existing:
                 return None, "Username or email already exists"
             
+            # Generate unique ID for traditional registration users
+            user_id = f"local-{uuid.uuid4()}"
+            
             # Create new user
             user = User(
+                id=user_id,
                 username=username,
                 email=email,
                 full_name=full_name,
