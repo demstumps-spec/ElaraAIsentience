@@ -1137,14 +1137,7 @@ def activity_logs():
 # Authentication endpoints
 @app.route('/api/auth/register', methods=['POST'])
 def register():
-    """Create new user account - Registration disabled for security"""
-    # Registration is disabled to prevent unauthorized access
-    # Only admin can be created through secure backend process
-    return jsonify({'error': 'Registration is currently disabled. Please contact administrator.'}), 403
-    
-@app.route('/api/auth/register_disabled', methods=['POST'])
-def register_disabled():
-    """Original registration endpoint - kept for reference but disabled"""
+    """Create new user account"""
     data = request.json
     
     # Validate required fields
@@ -1177,6 +1170,30 @@ def register_disabled():
         'message': 'Registration successful',
         'user': result
     }), 201
+
+@app.route('/api/auth/login', methods=['POST'])
+def email_password_login():
+    """Login with email/username and password"""
+    data = request.json
+    
+    if not data.get('username') or not data.get('password'):
+        return jsonify({'error': 'Username and password required'}), 400
+    
+    # Attempt login
+    result, error = auth_service.login(data['username'], data['password'])
+    
+    if error:
+        return jsonify({'error': error}), 401
+    
+    # Store user_id in Flask session
+    session['user_id'] = result['user_id']
+    session['username'] = result['username']
+    session.permanent = True
+    
+    return jsonify({
+        'message': 'Login successful',
+        'user': result
+    }), 200
 
 @app.route('/api/login')
 def login_route():
