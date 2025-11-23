@@ -24,6 +24,7 @@ from compliance_service import compliance_service, cybersec_monitor, ActionType
 from auth_service import auth_service
 from replit_auth import setup_replit_auth, save_user, require_login
 import jwt
+from jwt import PyJWKClient
 from email_service import email_service
 from contacts_service import contacts_service
 from web_service import web_service
@@ -1271,12 +1272,25 @@ def callback_route():
             print("❌ No ID token in response")
             return redirect('/login?error=no_id_token')
         
-        # Decode ID token to get user claims
+        # Verify and decode ID token to get user claims
         try:
-            user_claims = jwt.decode(id_token, options={"verify_signature": False})
+            # Fetch JWKS from OIDC provider and verify signature
+            jwks_url = f"{issuer_url}/.well-known/jwks.json"
+            jwks_client = PyJWKClient(jwks_url)
+            signing_key = jwks_client.get_signing_key_from_jwt(id_token)
+            
+            # Decode with signature verification
+            user_claims = jwt.decode(
+                id_token,
+                signing_key.key,
+                algorithms=["RS256"],
+                audience=os.environ.get('REPL_ID'),
+                issuer=issuer_url,
+                options={"verify_signature": True, "verify_aud": True, "verify_iss": True}
+            )
         except Exception as decode_err:
-            print(f"❌ Failed to decode ID token: {decode_err}")
-            return redirect('/login?error=token_decode_failed')
+            print(f"❌ Failed to verify/decode ID token: {decode_err}")
+            return redirect('/login?error=token_verification_failed')
         
         # Extract email - use as unique user ID
         email = user_claims.get('email', f"user_{user_claims.get('sub', 'unknown')}")
