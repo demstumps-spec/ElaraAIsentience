@@ -32,6 +32,10 @@ task = "shell.exec"
 args = "python server.py"
 waitForPort = 5000
 
+[[workflows.workflow.tasks]]
+task = "packager.installForLanguage"
+args = "python3"
+
 [[ports]]
 localPort = 5000
 externalPort = 80
