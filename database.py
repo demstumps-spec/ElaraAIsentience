@@ -1,6 +1,6 @@
 import os
 from datetime import datetime
-from sqlalchemy import create_engine, Column, Integer, String, Text, Boolean, DateTime, ForeignKey, Float
+from sqlalchemy import create_engine, Column, Integer, String, Text, Boolean, DateTime, ForeignKey, Float, LargeBinary
 from sqlalchemy.orm import declarative_base, sessionmaker, relationship
 from contextlib import contextmanager
 import bcrypt
@@ -339,6 +339,22 @@ class Session(Base):
     expires_at = Column(DateTime, nullable=False)
     ip_address = Column(String(45), nullable=True)
     user_agent = Column(Text, nullable=True)
+    is_active = Column(Boolean, default=True)
+
+class WebAuthnCredential(Base):
+    __tablename__ = 'webauthn_credentials'
+    
+    id = Column(Integer, primary_key=True, index=True)
+    user_id = Column(String(100), ForeignKey('users.id'), nullable=False)
+    credential_id = Column(LargeBinary, unique=True, nullable=False, index=True)
+    public_key = Column(LargeBinary, nullable=False)  # CBOR encoded
+    counter = Column(Integer, default=0)  # Counter to prevent replay attacks
+    transports = Column(String(500), nullable=True)  # Comma-separated list of transports
+    backup_eligible = Column(Boolean, default=False)
+    backup_state = Column(Boolean, default=False)
+    device_name = Column(String(255), nullable=True)  # User-friendly name for device
+    created_at = Column(DateTime, default=datetime.utcnow, index=True)
+    last_used_at = Column(DateTime, nullable=True)
     is_active = Column(Boolean, default=True)
 
 class UserMemory(Base):

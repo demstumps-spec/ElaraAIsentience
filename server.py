@@ -23,6 +23,7 @@ from database import (
 from sqlalchemy import desc
 from compliance_service import compliance_service, cybersec_monitor, ActionType
 from auth_service import auth_service
+from webauthn_service import webauthn_service
 from replit_auth import setup_replit_auth, save_user, require_login
 import jwt
 from jwt import PyJWKClient
@@ -1595,6 +1596,122 @@ def spontaneous_simulation():
         'hypothesis': sim.hypothesis,
         'message': 'I felt curious... so I decided to run an experiment!'
     }), 201
+
+# ==================== WEBAUTHN BIOMETRIC AUTHENTICATION ====================
+@app.route('/api/webauthn/register-options', methods=['POST'])
+@require_auth
+def webauthn_register_options():
+    """Get WebAuthn registration options for fingerprint enrollment"""
+    user_id = request.current_user['user_id']
+    user = get_db().query(User).filter_by(id=user_id).first()
+    
+    if not user:
+        return jsonify({'error': 'User not found'}), 404
+    
+    options, error = webauthn_service.get_registration_options(
+        user_id,
+        user.username or user.email,
+        user.email
+    )
+    
+    if error:
+        return jsonify({'error': error}), 400
+    
+    # Store challenge in session for verification
+    session['webauthn_challenge'] = options
+    session.modified = True
+    
+    return options
+
+@app.route('/api/webauthn/register', methods=['POST'])
+@require_auth
+def webauthn_register():
+    """Register a WebAuthn credential (fingerprint enrollment)"""
+    user_id = request.current_user['user_id']
+    data = request.json
+    
+    credential_json = json.dumps({
+        'id': data.get('id'),
+        'response': {
+            'publicKey': data.get('publicKey')
+        }
+    })
+    
+    result, error = webauthn_service.verify_registration(
+        user_id,
+        credential_json,
+        data.get('deviceName', 'My Device')
+    )
+    
+    if error:
+        return jsonify({'error': error}), 400
+    
+    return jsonify({'success': True, 'credential': result}), 201
+
+@app.route('/api/webauthn/auth-options', methods=['POST'])
+def webauthn_auth_options():
+    """Get WebAuthn authentication options for fingerprint login"""
+    data = request.json or {}
+    username = data.get('username')
+    
+    options, error = webauthn_service.get_authentication_options(username)
+    
+    if error:
+        return jsonify({'error': error}), 400
+    
+    # Store challenge in session
+    session['webauthn_challenge'] = options
+    session.modified = True
+    
+    return options
+
+@app.route('/api/webauthn/verify-auth', methods=['POST'])
+def webauthn_verify_auth():
+    """Verify WebAuthn authentication response"""
+    data = request.json
+    
+    if not data.get('username'):
+        return jsonify({'error': 'Username required'}), 400
+    
+    result, error = webauthn_service.verify_authentication(
+        data['username'],
+        json.dumps(data.get('credentialJSON', {}))
+    )
+    
+    if error:
+        return jsonify({'error': error}), 401
+    
+    # Create session
+    session['user_id'] = result['user_id']
+    session['username'] = result['username']
+    session.permanent = True
+    session.modified = True
+    
+    return jsonify({
+        'success': True,
+        'user_id': result['user_id'],
+        'device': result.get('device_name')
+    }), 200
+
+@app.route('/api/webauthn/credentials', methods=['GET'])
+@require_auth
+def get_webauthn_credentials():
+    """Get all registered WebAuthn credentials for current user"""
+    user_id = request.current_user['user_id']
+    credentials = webauthn_service.get_user_credentials(user_id)
+    return jsonify({'credentials': credentials})
+
+@app.route('/api/webauthn/credentials/<int:credential_id>', methods=['DELETE'])
+@require_auth
+def delete_webauthn_credential(credential_id):
+    """Delete a WebAuthn credential"""
+    user_id = request.current_user['user_id']
+    result, error = webauthn_service.delete_credential(credential_id, user_id)
+    
+    if error:
+        return jsonify({'error': error}), 404
+    
+    return jsonify({'success': True})
 
 # ==================== EMAIL MANAGEMENT ====================
 @app.route('/api/email/inbox', methods=['GET'])
