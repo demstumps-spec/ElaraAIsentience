@@ -45,10 +45,16 @@ function LoginPage() {
   const handleLogin = () => {
     setIsClicked(true);
     setTimeout(() => setIsClicked(false), 300);
-    console.log('🔐 Redirecting to Replit login...');
+    console.log('🔐 Attempting Replit OAuth login...');
     
-    // Direct redirect - simpler and more reliable
-    window.location.href = '/api/login';
+    // Try OAuth, fallback to email/password if not configured
+    fetch('/api/login')
+      .then(() => {
+        // Replit OAuth will redirect
+      })
+      .catch(() => {
+        setError('Replit OAuth not configured. Please use email/password login instead.');
+      });
   };
 
   const handleFormSubmit = async (e) => {
