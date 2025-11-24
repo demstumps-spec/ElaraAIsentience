@@ -119,6 +119,29 @@ class PolicyRule(Base):
     created_at = Column(DateTime, default=datetime.utcnow)
     updated_at = Column(DateTime, default=datetime.utcnow, onupdate=datetime.utcnow)
 
+class ElaraLog(Base):
+    __tablename__ = 'elara_logs'
+    
+    id = Column(Integer, primary_key=True, index=True)
+    user_id = Column(String(255), ForeignKey('users.id'), nullable=False)
+    log_type = Column(String(50), nullable=False)  # interaction, observation, decision, learning
+    category = Column(String(100), nullable=True)
+    content = Column(Text, nullable=False)
+    is_online = Column(Boolean, default=True)
+    timestamp = Column(DateTime, default=datetime.utcnow, index=True)
+
+class ElaraThought(Base):
+    __tablename__ = 'elara_thoughts'
+    
+    id = Column(Integer, primary_key=True, index=True)
+    user_id = Column(String(255), ForeignKey('users.id'), nullable=False)
+    thought_type = Column(String(50), nullable=False)  # spontaneous, reactive, analytical, emotional
+    content = Column(Text, nullable=False)
+    mood = Column(String(50), default='neutral')
+    energy_level = Column(Integer, default=100)
+    is_private = Column(Boolean, default=False)  # Private thoughts user can't see
+    timestamp = Column(DateTime, default=datetime.utcnow, index=True)
+
 class ComplianceEvent(Base):
     __tablename__ = 'compliance_events'
     
