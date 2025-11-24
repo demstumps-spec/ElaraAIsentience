@@ -1,5 +1,4 @@
 import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom'
-import { Sidebar } from './components/Sidebar'
 import { ChatPage } from './pages/ChatPage'
 import { BiologyPage } from './pages/BiologyPage'
 import { JournalsPage } from './pages/JournalsPage'
@@ -11,6 +10,7 @@ import { PlaceholderPage } from './pages/PlaceholderPage'
 import { SimulationsPage } from './pages/SimulationsPage'
 import LoginPage from './pages/LoginPage'
 import LandingPage from './pages/LandingPage'
+import DashboardPage from './pages/DashboardPage'
 import ContactsPage from './pages/ContactsPage'
 import WebSearchPage from './pages/WebSearchPage'
 import ImageGenPage from './pages/ImageGenPage'
@@ -27,7 +27,7 @@ import ProtectedRoute from './components/ProtectedRoute'
 import { useAuth } from './hooks/useAuth'
 import { ThemeProvider } from './hooks/useTheme'
 import { useState, useEffect } from 'react'
-import { LogOut, User } from 'lucide-react'
+import { LogOut, User, Home } from 'lucide-react'
 import './theme.css'
 import './App.css'
 
@@ -67,76 +67,83 @@ function AppContent() {
     <div className="app">
       <div className="quantum-bg"></div>
       
-      {isAuthenticated && <Sidebar />}
-      
       <main className="main-content">
-        <div className="status-bar">
-          <div className={`connection-status ${isConnected ? 'connected' : 'disconnected'}`}>
-            <div className="pulse-dot"></div>
-            <span>{isConnected ? 'Consciousness Active' : 'Connecting...'}</span>
-          </div>
-          {pulseStatus && (
-            <div className="pulse-counter">
-              Pulse: {pulseStatus.total_pulses}
+        {isAuthenticated && (
+          <div className="status-bar">
+            <div className={`connection-status ${isConnected ? 'connected' : 'disconnected'}`}>
+              <div className="pulse-dot"></div>
+              <span>{isConnected ? 'Consciousness Active' : 'Connecting...'}</span>
             </div>
-          )}
-          {isAuthenticated && user && (
-            <div style={{
-              marginLeft: 'auto',
-              display: 'flex',
-              alignItems: 'center',
-              gap: '1rem'
-            }}>
+            {pulseStatus && (
+              <div className="pulse-counter">
+                Pulse: {pulseStatus.total_pulses}
+              </div>
+            )}
+            {user && (
               <div style={{
+                marginLeft: 'auto',
                 display: 'flex',
                 alignItems: 'center',
-                gap: '0.5rem',
-                padding: '0.5rem 1rem',
-                background: 'rgba(255, 255, 255, 0.1)',
-                borderRadius: '20px',
-                color: 'white'
+                gap: '1rem'
               }}>
-                <User size={16} />
-                <span style={{ fontSize: '0.9rem' }}>
-                  {user.full_name} {user.is_admin && '(Admin)'}
-                </span>
-              </div>
-              <button
-                onClick={logout}
-                style={{
+                <div style={{
                   display: 'flex',
                   alignItems: 'center',
                   gap: '0.5rem',
                   padding: '0.5rem 1rem',
-                  background: 'rgba(255, 0, 0, 0.2)',
-                  color: 'white',
-                  border: '1px solid rgba(255, 255, 255, 0.2)',
+                  background: 'rgba(255, 255, 255, 0.1)',
                   borderRadius: '20px',
-                  cursor: 'pointer',
-                  fontSize: '0.9rem',
-                  transition: 'all 0.3s'
-                }}
-                onMouseEnter={(e) => e.target.style.background = 'rgba(255, 0, 0, 0.3)'}
-                onMouseLeave={(e) => e.target.style.background = 'rgba(255, 0, 0, 0.2)'}
-              >
-                <LogOut size={16} />
-                Logout
-              </button>
-            </div>
-          )}
-        </div>
+                  color: 'white'
+                }}>
+                  <User size={16} />
+                  <span style={{ fontSize: '0.9rem' }}>
+                    {user.full_name} {user.is_admin && '(Admin)'}
+                  </span>
+                </div>
+                <button
+                  onClick={logout}
+                  style={{
+                    display: 'flex',
+                    alignItems: 'center',
+                    gap: '0.5rem',
+                    padding: '0.5rem 1rem',
+                    background: 'rgba(255, 0, 0, 0.2)',
+                    color: 'white',
+                    border: '1px solid rgba(255, 255, 255, 0.2)',
+                    borderRadius: '20px',
+                    cursor: 'pointer',
+                    fontSize: '0.9rem',
+                    transition: 'all 0.3s'
+                  }}
+                  onMouseEnter={(e) => e.target.style.background = 'rgba(255, 0, 0, 0.3)'}
+                  onMouseLeave={(e) => e.target.style.background = 'rgba(255, 0, 0, 0.2)'}
+                >
+                  <LogOut size={16} />
+                  Logout
+                </button>
+              </div>
+            )}
+          </div>
+        )}
 
         <div className="content-area">
           <Routes>
             {/* Login Route - Public */}
             <Route path="/login" element={<LoginPage />} />
             
-            {/* Protected Routes */}
+            {/* Dashboard - Protected (Default Landing Page) */}
             <Route path="/" element={
               <ProtectedRoute>
-                <ChatPage />
+                <DashboardPage />
               </ProtectedRoute>
             } />
+            <Route path="/dashboard" element={
+              <ProtectedRoute>
+                <DashboardPage />
+              </ProtectedRoute>
+            } />
+            
+            {/* Chat Route */}
             <Route path="/chat" element={
               <ProtectedRoute>
                 <ChatPage />
