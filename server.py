@@ -1167,16 +1167,17 @@ def register():
         return jsonify({'error': error}), 400
     
     # Auto-login after registration
-    result, _ = auth_service.login(data['username'], data['password'])
+    login_result, login_error = auth_service.login(data['username'], data['password'])
     
-    # Store user_id in Flask session for auto-login
-    session['user_id'] = result['user_id']
-    session['username'] = result['username']
-    session.permanent = True
+    if login_error or not login_result:
+        return jsonify({
+            'message': 'Registration successful but auto-login failed',
+            'user': {'id': user.id, 'username': user.username}
+        }), 201
     
     return jsonify({
         'message': 'Registration successful',
-        'user': result
+        'user': login_result
     }), 201
 
 @app.route('/api/auth/login', methods=['POST'])
