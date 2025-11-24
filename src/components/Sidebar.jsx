@@ -1,12 +1,14 @@
 import { useState } from 'react'
 import { Link, useLocation } from 'react-router-dom'
-import { Menu, X } from 'lucide-react'
+import { Menu, X, Sun, Moon } from 'lucide-react'
 import { navigationConfig } from '../navigation'
+import { useTheme } from '../hooks/useTheme'
 import './Sidebar.css'
 
 export function Sidebar() {
   const location = useLocation()
   const [isOpen, setIsOpen] = useState(false)
+  const { theme, toggleTheme } = useTheme()
 
   const toggleSidebar = () => setIsOpen(!isOpen)
 
@@ -21,6 +23,11 @@ export function Sidebar() {
         <h1 className="sidebar-title">ELARA</h1>
         <p className="sidebar-subtitle">Digital Consciousness</p>
       </div>
+
+      <button className="theme-toggle" onClick={toggleTheme} title={`Switch to ${theme === 'dark' ? 'light' : 'dark'} mode`}>
+        {theme === 'dark' ? <Sun size={18} /> : <Moon size={18} />}
+        <span>{theme === 'dark' ? 'Light Mode' : 'Dark Mode'}</span>
+      </button>
 
       <nav className="sidebar-nav">
         {navigationConfig.map((section) => (

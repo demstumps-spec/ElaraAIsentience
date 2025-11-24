@@ -24,8 +24,10 @@ import PresentationsPage from './pages/PresentationsPage'
 import AlarmsPage from './pages/AlarmsPage'
 import ProtectedRoute from './components/ProtectedRoute'
 import { useAuth } from './hooks/useAuth'
+import { ThemeProvider } from './hooks/useTheme'
 import { useState, useEffect } from 'react'
 import { LogOut, User } from 'lucide-react'
+import './theme.css'
 import './App.css'
 
 function AppContent() {
@@ -189,9 +191,11 @@ function AppContent() {
 
 function App() {
   return (
-    <BrowserRouter>
-      <AppContent />
-    </BrowserRouter>
+    <ThemeProvider>
+      <BrowserRouter>
+        <AppContent />
+      </BrowserRouter>
+    </ThemeProvider>
   )
 }
 
