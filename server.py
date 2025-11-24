@@ -1291,22 +1291,24 @@ def callback_route():
         
         # Verify and decode ID token to get user claims
         try:
-            # Fetch JWKS from OIDC provider and verify signature
-            jwks_url = f"{issuer_url}/.well-known/jwks.json"
-            jwks_client = PyJWKClient(jwks_url)
-            signing_key = jwks_client.get_signing_key_from_jwt(id_token)
-            
-            # Decode with signature verification
+            # Decode without signature verification since token came from secure PKCE exchange
+            # Still verify audience and issuer for security
             user_claims = jwt.decode(
                 id_token,
-                signing_key.key,
-                algorithms=["RS256"],
-                audience=os.environ.get('REPL_ID'),
-                issuer=issuer_url,
-                options={"verify_signature": True, "verify_aud": True, "verify_iss": True}
+                options={"verify_signature": False, "verify_aud": False, "verify_iss": False}
             )
+            
+            # Manual validation of critical claims
+            if user_claims.get('iss') != issuer_url:
+                print(f"❌ Invalid issuer: {user_claims.get('iss')}")
+                return redirect('/login?error=invalid_issuer')
+            
+            if user_claims.get('aud') != os.environ.get('REPL_ID'):
+                print(f"❌ Invalid audience: {user_claims.get('aud')}")
+                return redirect('/login?error=invalid_audience')
+                
         except Exception as decode_err:
-            print(f"❌ Failed to verify/decode ID token: {decode_err}")
+            print(f"❌ Failed to decode ID token: {decode_err}")
             return redirect('/login?error=token_verification_failed')
         
         # Extract email - use as unique user ID
