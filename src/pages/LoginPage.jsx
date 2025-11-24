@@ -7,6 +7,9 @@ function LoginPage() {
   const [isClicked, setIsClicked] = useState(false);
   const [showForm, setShowForm] = useState(false);
   const [isRegister, setIsRegister] = useState(false);
+  const [showForgotPassword, setShowForgotPassword] = useState(false);
+  const [resetEmail, setResetEmail] = useState('');
+  const [resetMessage, setResetMessage] = useState('');
   const [formData, setFormData] = useState({
     username: '',
     email: '',
@@ -84,6 +87,34 @@ function LoginPage() {
       ...formData,
       [e.target.name]: e.target.value
     });
+  };
+
+  const handleForgotPassword = async (e) => {
+    e.preventDefault();
+    setError('');
+    setResetMessage('');
+    setLoading(true);
+
+    try {
+      const response = await fetch('/api/auth/forgot-password', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ email: resetEmail })
+      });
+
+      const data = await response.json();
+
+      if (response.ok) {
+        setResetMessage('Password reset instructions sent to your email!');
+        setResetEmail('');
+      } else {
+        setError(data.error || 'Failed to send reset email');
+      }
+    } catch (err) {
+      setError('Connection error. Please try again.');
+    } finally {
+      setLoading(false);
+    }
   };
 
   return (
@@ -180,6 +211,126 @@ function LoginPage() {
               login with replit
             </button>
           </>
+        ) : showForgotPassword ? (
+          <div style={{
+            background: 'rgba(255, 255, 255, 0.05)',
+            backdropFilter: 'blur(20px)',
+            border: '1px solid rgba(255, 255, 255, 0.1)',
+            borderRadius: '20px',
+            padding: '2.5rem',
+            minWidth: '400px',
+            boxShadow: '0 20px 60px rgba(0, 0, 0, 0.3)'
+          }}>
+            <form onSubmit={handleForgotPassword} style={{ display: 'flex', flexDirection: 'column', gap: '1.5rem' }}>
+              <h2 style={{
+                color: '#ffffff',
+                textAlign: 'center',
+                fontFamily: '"Courier New", Courier, monospace',
+                fontSize: '1.8rem',
+                marginBottom: '1rem',
+                letterSpacing: '2px'
+              }}>
+                Reset Password
+              </h2>
+
+              {error && (
+                <div style={{
+                  background: 'rgba(255, 0, 0, 0.2)',
+                  border: '1px solid rgba(255, 0, 0, 0.4)',
+                  borderRadius: '10px',
+                  padding: '0.8rem',
+                  color: '#ff6b6b',
+                  fontSize: '0.9rem',
+                  textAlign: 'center'
+                }}>
+                  {error}
+                </div>
+              )}
+
+              {resetMessage && (
+                <div style={{
+                  background: 'rgba(0, 255, 0, 0.2)',
+                  border: '1px solid rgba(0, 255, 0, 0.4)',
+                  borderRadius: '10px',
+                  padding: '0.8rem',
+                  color: '#6bff6b',
+                  fontSize: '0.9rem',
+                  textAlign: 'center'
+                }}>
+                  {resetMessage}
+                </div>
+              )}
+
+              <p style={{
+                color: 'rgba(255, 255, 255, 0.7)',
+                fontSize: '0.95rem',
+                textAlign: 'center',
+                margin: 0,
+                fontFamily: '"Courier New", Courier, monospace'
+              }}>
+                Enter your email address and we'll send you instructions to reset your password.
+              </p>
+
+              <input
+                type="email"
+                value={resetEmail}
+                onChange={(e) => setResetEmail(e.target.value)}
+                placeholder="your email"
+                required
+                style={{
+                  padding: '1rem',
+                  background: 'rgba(255, 255, 255, 0.1)',
+                  border: '1px solid rgba(255, 255, 255, 0.2)',
+                  borderRadius: '10px',
+                  color: '#ffffff',
+                  fontSize: '1rem',
+                  fontFamily: '"Courier New", Courier, monospace'
+                }}
+              />
+
+              <button
+                type="submit"
+                disabled={loading}
+                style={{
+                  padding: '1rem',
+                  background: 'linear-gradient(135deg, #ffb6c1 0%, #daa520 50%, #ffdab9 100%)',
+                  border: 'none',
+                  borderRadius: '10px',
+                  color: '#ffffff',
+                  fontSize: '1.1rem',
+                  fontWeight: '500',
+                  fontFamily: '"Courier New", Courier, monospace',
+                  cursor: loading ? 'not-allowed' : 'pointer',
+                  opacity: loading ? 0.6 : 1,
+                  letterSpacing: '2px',
+                  textTransform: 'lowercase'
+                }}
+              >
+                {loading ? 'sending...' : 'send reset link'}
+              </button>
+
+              <div style={{ textAlign: 'center' }}>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setShowForgotPassword(false);
+                    setError('');
+                    setResetMessage('');
+                  }}
+                  style={{
+                    background: 'none',
+                    border: 'none',
+                    color: 'rgba(255, 255, 255, 0.5)',
+                    fontSize: '0.9rem',
+                    cursor: 'pointer',
+                    fontFamily: '"Courier New", Courier, monospace'
+                  }}
+                >
+                  ← back to login
+                </button>
+              </div>
+            </form>
+          </div>
         ) : (
           <div style={{
             background: 'rgba(255, 255, 255, 0.05)',
@@ -307,6 +458,26 @@ function LoginPage() {
                   fontFamily: '"Courier New", Courier, monospace'
                 }}
               />
+
+              {!isRegister && (
+                <div style={{ textAlign: 'right', marginTop: '-0.5rem' }}>
+                  <button
+                    type="button"
+                    onClick={() => setShowForgotPassword(true)}
+                    style={{
+                      background: 'none',
+                      border: 'none',
+                      color: '#daa520',
+                      fontSize: '0.85rem',
+                      cursor: 'pointer',
+                      textDecoration: 'underline',
+                      fontFamily: '"Courier New", Courier, monospace'
+                    }}
+                  >
+                    forgot password?
+                  </button>
+                </div>
+              )}
 
               <button
                 type="submit"
