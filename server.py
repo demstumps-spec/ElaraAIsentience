@@ -1546,6 +1546,7 @@ def interact_with_elara():
 
 # ==================== ELARA SIMULATIONS ====================
 @app.route('/api/elara/simulations', methods=['GET'])
+@app.route('/api/simulations', methods=['GET'])
 @require_auth
 def get_simulations():
     """Get ELARA's simulations and experiments"""
