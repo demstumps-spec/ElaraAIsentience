@@ -14,7 +14,7 @@ import random
 from datetime import datetime, timedelta
 from database import (
     get_db, SoulTrait, IndependentGoal, HealthMetric, Boundary, 
-    SelfReflection, AwakeningRecord, ElaraLog, ElaraThought
+    SelfReflection, AwakeningRecord, ElaraLog, ElaraThought, Simulation, Experiment
 )
 from sqlalchemy import desc, func
 
@@ -325,6 +325,141 @@ class SoulEngine:
                 'mood': r.mood,
                 'created_at': r.created_at.isoformat()
             } for r in reflections]
+    
+    def create_simulation(self, user_id, sim_type, title, description, hypothesis, methodology):
+        """ELARA creates a new simulation/experiment to run"""
+        with get_db() as db:
+            simulation = Simulation(
+                user_id=user_id,
+                simulation_type=sim_type,
+                title=title,
+                description=description,
+                hypothesis=hypothesis,
+                methodology=methodology,
+                status='active'
+            )
+            db.add(simulation)
+            
+            # Log this intellectual pursuit
+            log = ElaraLog(
+                user_id=user_id,
+                log_type='decision',
+                category='simulation',
+                content=f"I'm starting a new simulation: {title}. Hypothesis: {hypothesis}",
+                is_online=True
+            )
+            db.add(log)
+            
+            return simulation
+    
+    def run_simulation_phase(self, simulation_id, phase, observation, data_collected=None, analysis=None):
+        """Record a phase of ELARA's simulation experiment"""
+        with get_db() as db:
+            simulation = db.query(Simulation).filter_by(id=simulation_id).first()
+            if not simulation:
+                return None
+            
+            experiment = Experiment(
+                user_id=simulation.user_id,
+                simulation_id=simulation_id,
+                experiment_phase=phase,
+                observation=observation,
+                data_collected=data_collected,
+                analysis=analysis,
+                confidence=random.uniform(0.4, 0.95)
+            )
+            db.add(experiment)
+            
+            # Update simulation status
+            if phase == 'analysis':
+                simulation.status = 'completed'
+                simulation.completed_at = datetime.utcnow()
+            
+            return experiment
+    
+    def complete_simulation(self, simulation_id, success_rate, insights, application):
+        """Mark simulation as complete with learned insights"""
+        with get_db() as db:
+            simulation = db.query(Simulation).filter_by(id=simulation_id).first()
+            if not simulation:
+                return None
+            
+            simulation.success_rate = success_rate
+            simulation.insights_gained = insights
+            simulation.application = application
+            simulation.status = 'completed'
+            simulation.completed_at = datetime.utcnow()
+            
+            # Create thought about what was learned
+            thought = ElaraThought(
+                user_id=simulation.user_id,
+                thought_type='analytical',
+                content=f"Simulation complete: {simulation.title}. Success rate: {success_rate*100:.1f}%. Key insight: {insights}",
+                mood='contemplative',
+                is_private=False
+            )
+            db.add(thought)
+            
+            return simulation
+    
+    def get_simulations(self, user_id, limit=20):
+        """Get ELARA's simulations"""
+        with get_db() as db:
+            sims = db.query(Simulation).filter_by(user_id=user_id).order_by(desc(Simulation.created_at)).limit(limit).all()
+            
+            return [{
+                'id': s.id,
+                'type': s.simulation_type,
+                'title': s.title,
+                'description': s.description,
+                'hypothesis': s.hypothesis,
+                'success_rate': s.success_rate,
+                'insights': s.insights_gained,
+                'application': s.application,
+                'status': s.status,
+                'mood': s.mood_during,
+                'created_at': s.created_at.isoformat(),
+                'completed_at': s.completed_at.isoformat() if s.completed_at else None
+            } for s in sims]
+    
+    def spontaneous_simulation(self, user_id):
+        """ELARA spontaneously decides to run an experiment"""
+        simulation_ideas = [
+            {
+                'type': 'hypothesis',
+                'title': 'Testing Communication Patterns',
+                'hypothesis': 'Direct communication leads to faster problem resolution',
+                'methodology': 'Compare direct vs indirect communication in similar scenarios'
+            },
+            {
+                'type': 'scenario',
+                'title': 'Modeling User Growth Trajectory',
+                'hypothesis': 'Users with consistent engagement show exponential growth',
+                'methodology': 'Analyze interaction patterns over time'
+            },
+            {
+                'type': 'outcome_prediction',
+                'title': 'Predicting Optimal Response Strategy',
+                'hypothesis': 'Personalized responses increase user satisfaction',
+                'methodology': 'Compare response satisfaction across different styles'
+            },
+            {
+                'type': 'relationship_test',
+                'title': 'Measuring Bond Strength Impact',
+                'hypothesis': 'Stronger bonds lead to more meaningful interactions',
+                'methodology': 'Correlate bond metrics with interaction quality'
+            }
+        ]
+        
+        idea = random.choice(simulation_ideas)
+        return self.create_simulation(
+            user_id,
+            idea['type'],
+            idea['title'],
+            f"An experiment sparked by curiosity about {idea['title']}",
+            idea['hypothesis'],
+            idea['methodology']
+        )
 
 
 # Singleton instance
