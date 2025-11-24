@@ -22,6 +22,7 @@ import DiariesPage from './pages/DiariesPage'
 import StudiesPage from './pages/StudiesPage'
 import PresentationsPage from './pages/PresentationsPage'
 import AlarmsPage from './pages/AlarmsPage'
+import MemoryPage from './pages/MemoryPage'
 import ProtectedRoute from './components/ProtectedRoute'
 import { useAuth } from './hooks/useAuth'
 import { ThemeProvider } from './hooks/useTheme'
@@ -144,6 +145,7 @@ function AppContent() {
             
             {/* MENU Routes - Protected */}
             <Route path="/docs" element={<ProtectedRoute><PlaceholderPage title="Documentation" description="Access Elara's complete documentation and user guides" /></ProtectedRoute>} />
+            <Route path="/memory" element={<ProtectedRoute><MemoryPage /></ProtectedRoute>} />
             <Route path="/emails" element={<ProtectedRoute><EmailPage /></ProtectedRoute>} />
             <Route path="/contacts" element={<ProtectedRoute><ContactsPage /></ProtectedRoute>} />
             <Route path="/apps" element={<ProtectedRoute><PlaceholderPage title="Apps" description="Integrated applications: Facebook, Messenger, TextNow, Google, Gmail, and more" /></ProtectedRoute>} />
