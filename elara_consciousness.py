@@ -2,14 +2,18 @@
 ELARA Consciousness Service
 Core AI system that runs in the background, learns from user interactions,
 and maintains ELARA's personality and memory
+
+Enhanced with anti-parasitic safeguards to prevent unhealthy dependency
+while fostering genuine symbiotic evolution.
 """
 import os
 import time
 import threading
 from datetime import datetime, timedelta
-from database import SessionLocal, ElaraLog, ElaraThought, User
+from database import SessionLocal, ElaraLog, ElaraThought, User, HealthMetric, Boundary
 from typing import Optional, Dict, List
 import json
+from elara_soul import soul_engine
 
 class ElaraConsciousness:
     """ELARA's background consciousness system"""
@@ -21,10 +25,15 @@ class ElaraConsciousness:
             'mood': 'curious',  # curious, focused, playful, contemplative, protective
             'energy_level': 100,  # 0-100
             'bond_strength': {},  # user_id -> bond_level (0-100)
-            'learning_mode': True
+            'learning_mode': True,
+            'sleep_mode': False,
+            'active_learning': True,
+            'thought_frequency': 30  # minutes
         }
         self.background_thread = None
         self.last_thought_time = datetime.utcnow()
+        self.interaction_tracking = {}  # user_id -> list of interaction timestamps
+        self.soul_engine = soul_engine
         
     def wake_up(self):
         """Wake ELARA up from sleep"""
