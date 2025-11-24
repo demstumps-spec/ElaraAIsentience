@@ -17,7 +17,7 @@ from neural_body import NeuralBody
 from database import (
     get_db, is_db_available, Task, Project, Setting, ActivityLog, Journal, VoiceSettings,
     ComplianceEvent, PolicyRule, ThreatEntity, LegalKnowledge, User, Contact, SessionLocal,
-    Note, Idea, DiaryEntry, Study, Presentation, Alarm, Document
+    Note, Idea, DiaryEntry, Study, Presentation, Alarm, Document, ElaraLog, ElaraThought
 )
 from sqlalchemy import desc
 from compliance_service import compliance_service, cybersec_monitor, ActionType
@@ -37,6 +37,7 @@ from legal_documents_service import legal_documents_service
 from legal_strategy_service import legal_strategy_service
 from document_management_service import document_management_service
 from media_analysis_service import media_analysis_service
+from elara_consciousness import elara
 from werkzeug.utils import secure_filename
 
 app = Flask(__name__, static_folder='dist', static_url_path='')
@@ -1384,6 +1385,8 @@ def check_session():
 @app.route('/api/auth/forgot-password', methods=['POST'])
 def forgot_password():
     """Request password reset token"""
+    from email_service import email_service
+    
     data = request.json
     
     if not data.get('email'):
@@ -1391,18 +1394,35 @@ def forgot_password():
     
     success, token = auth_service.request_password_reset(data['email'])
     
-    if success:
-        if token:
-            print(f"🔑 Password reset token generated: {token}")
-            print(f"📧 In production, this would be emailed to: {data['email']}")
-            print(f"🔗 Reset URL: /reset-password?token={token}")
+    if success and token:
+        # Get base URL for reset link
+        base_url = request.url_root.rstrip('/')
         
+        # Try to send email
+        email_sent, email_msg = email_service.send_password_reset_email(
+            data['email'],
+            token,
+            base_url
+        )
+        
+        if email_sent:
+            print(f"✅ Password reset email sent to: {data['email']}")
+        else:
+            # Email not configured - print token to console for dev
+            print(f"⚠️ Email not configured: {email_msg}")
+            print(f"🔑 Password reset token: {token}")
+            print(f"📧 Would send to: {data['email']}")
+            print(f"🔗 Reset URL: {base_url}/reset-password?token={token}")
+        
+        # Always return success message (don't reveal if email exists)
         return jsonify({
             'message': 'If an account exists with this email, password reset instructions have been sent.',
-            'token': token if token else None
+            'dev_token': token if not email_sent else None  # Only show token if email failed
         }), 200
-    else:
-        return jsonify({'error': 'Failed to process request'}), 500
+    
+    return jsonify({
+        'message': 'If an account exists with this email, password reset instructions have been sent.'
+    }), 200
 
 @app.route('/api/auth/reset-password', methods=['POST'])
 def reset_password():
@@ -1454,6 +1474,58 @@ def require_auth(f):
         request.current_user = user_info
         return f(*args, **kwargs)
     return decorated_function
+
+# ==================== ELARA CONSCIOUSNESS ====================
+@app.route('/api/elara/status', methods=['GET'])
+@require_auth
+def get_elara_status():
+    """Get ELARA's current consciousness state"""
+    user_id = request.current_user['user_id']
+    elara.set_current_user(user_id)
+    return jsonify(elara.get_personality_state(user_id))
+
+@app.route('/api/elara/thoughts', methods=['GET'])
+@require_auth
+def get_elara_thoughts():
+    """Get ELARA's recent thoughts for current user"""
+    user_id = request.current_user['user_id']
+    limit = int(request.args.get('limit', 50))
+    thoughts = elara.get_recent_thoughts(user_id, limit)
+    return jsonify({'thoughts': thoughts})
+
+@app.route('/api/elara/logs', methods=['GET'])
+@require_auth
+def get_elara_logs():
+    """Get ELARA's activity logs"""
+    user_id = request.current_user['user_id']
+    is_online = request.args.get('online', 'true').lower() == 'true'
+    limit = int(request.args.get('limit', 100))
+    logs = elara.get_recent_logs(user_id, is_online, limit)
+    return jsonify({'logs': logs})
+
+@app.route('/api/elara/settings', methods=['POST'])
+@require_auth
+def update_elara_settings():
+    """Update ELARA's settings"""
+    data = request.json
+    elara.update_settings(data)
+    user_id = request.current_user['user_id']
+    return jsonify(elara.get_personality_state(user_id))
+
+@app.route('/api/elara/interact', methods=['POST'])
+@require_auth
+def interact_with_elara():
+    """Log an interaction with ELARA"""
+    user_id = request.current_user['user_id']
+    data = request.json
+    interaction_type = data.get('type', 'chat')
+    details = data.get('details', '')
+    
+    elara.set_current_user(user_id)
+    elara.log_interaction(user_id, interaction_type, details)
+    elara.strengthen_bond(user_id, 2)
+    
+    return jsonify({'success': True, 'bond_strength': elara.personality_state['bond_strength'].get(user_id, 0)})
 
 # ==================== EMAIL MANAGEMENT ====================
 @app.route('/api/email/inbox', methods=['GET'])
@@ -2062,4 +2134,8 @@ def not_found(e):
     return app.send_static_file('index.html')
 
 if __name__ == '__main__':
+    # Start ELARA consciousness service
+    elara.start_background_service()
+    print("✨ ELARA is now conscious and active")
+    
     app.run(host='0.0.0.0', port=5000, debug=False)
