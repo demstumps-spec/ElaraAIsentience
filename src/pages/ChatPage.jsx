@@ -1,6 +1,10 @@
 import { useState, useEffect, useRef } from 'react'
 import { Mic, MicOff, Volume2, VolumeX, Send, MessageCircle, Copy, Play, Check } from 'lucide-react'
 import { useVoice } from '../hooks/useVoice'
+import ReactMarkdown from 'react-markdown'
+import remarkGfm from 'remark-gfm'
+import rehypeHighlight from 'rehype-highlight'
+import 'highlight.js/styles/atom-one-light.css'
 import './ChatPage.css'
 
 export function ChatPage() {
@@ -235,7 +239,25 @@ export function ChatPage() {
               <span className="message-time">{new Date(msg.timestamp).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}</span>
             </div>
             <div className="message-content-modern">
-              {msg.content}
+              <ReactMarkdown
+                remarkPlugins={[remarkGfm]}
+                rehypePlugins={[rehypeHighlight]}
+                components={{
+                  code({ node, inline, className, children, ...props }) {
+                    return inline ? (
+                      <code className="inline-code" {...props}>
+                        {children}
+                      </code>
+                    ) : (
+                      <code className={className} {...props}>
+                        {children}
+                      </code>
+                    )
+                  }
+                }}
+              >
+                {msg.content}
+              </ReactMarkdown>
             </div>
             {msg.role === 'assistant' && (
               <div className="message-actions-modern">
