@@ -29,20 +29,12 @@ outputType = "webview"
 
 [[workflows.workflow.tasks]]
 task = "shell.exec"
-args = "python server.py"
+args = "cd /home/runner/${REPL_SLUG} && python server.py"
 waitForPort = 5000
-
-[[workflows.workflow.tasks]]
-task = "packager.installForLanguage"
-args = "python3"
 
 [[ports]]
 localPort = 5000
 externalPort = 80
-
-[[ports]]
-localPort = 8000
-externalPort = 8080
 
 [[ports]]
 localPort = 33935
