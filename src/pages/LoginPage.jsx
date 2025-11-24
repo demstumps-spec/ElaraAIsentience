@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import NeuralBackground from '../components/NeuralBackground';
+import { BiometricAuth } from '../components/BiometricAuth';
 
 function LoginPage() {
   const navigate = useNavigate();
@@ -19,6 +20,8 @@ function LoginPage() {
   });
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
+  const [biometricUsername, setBiometricUsername] = useState('');
+  const [showBiometric, setShowBiometric] = useState(false);
 
   useEffect(() => {
     checkSession();
@@ -188,6 +191,28 @@ function LoginPage() {
               email / password login
             </button>
 
+            {/* Biometric Login Button */}
+            <button
+              onClick={() => setShowBiometric(!showBiometric)}
+              style={{
+                padding: '1rem 2.5rem',
+                background: 'rgba(139, 92, 246, 0.2)',
+                backdropFilter: 'blur(10px)',
+                color: '#8b5cf6',
+                border: '1px solid rgba(139, 92, 246, 0.4)',
+                borderRadius: '50px',
+                fontSize: '1rem',
+                fontWeight: '400',
+                fontFamily: '"Courier New", Courier, monospace',
+                cursor: 'pointer',
+                transition: 'all 0.3s ease',
+                letterSpacing: '2px',
+                textTransform: 'lowercase'
+              }}
+            >
+              🔐 fingerprint login
+            </button>
+
             {/* Replit Login Button */}
             <button
               onClick={handleLogin}
@@ -211,6 +236,82 @@ function LoginPage() {
               login with replit
             </button>
           </>
+        ) : showBiometric ? (
+          <div style={{
+            background: 'rgba(255, 255, 255, 0.05)',
+            backdropFilter: 'blur(20px)',
+            border: '1px solid rgba(255, 255, 255, 0.1)',
+            borderRadius: '20px',
+            padding: '2.5rem',
+            minWidth: '400px',
+            boxShadow: '0 20px 60px rgba(0, 0, 0, 0.3)',
+            display: 'flex',
+            flexDirection: 'column',
+            gap: '1.5rem'
+          }}>
+            <h2 style={{
+              color: '#ffffff',
+              textAlign: 'center',
+              fontFamily: '"Courier New", Courier, monospace',
+              fontSize: '1.8rem',
+              marginBottom: '1rem',
+              letterSpacing: '2px'
+            }}>
+              Fingerprint Login
+            </h2>
+
+            <input
+              type="text"
+              placeholder="username or email"
+              value={biometricUsername}
+              onChange={(e) => setBiometricUsername(e.target.value)}
+              style={{
+                padding: '1rem',
+                background: 'rgba(255, 255, 255, 0.1)',
+                border: '1px solid rgba(255, 255, 255, 0.2)',
+                borderRadius: '10px',
+                color: '#ffffff',
+                fontSize: '1rem',
+                fontFamily: '"Courier New", Courier, monospace',
+                textAlign: 'center'
+              }}
+            />
+
+            <BiometricAuth 
+              onAuthenticated={() => navigate('/')}
+              onError={(err) => setError(err)}
+            />
+
+            {error && (
+              <div style={{
+                background: 'rgba(255, 0, 0, 0.2)',
+                border: '1px solid rgba(255, 0, 0, 0.4)',
+                borderRadius: '10px',
+                padding: '0.8rem',
+                color: '#ff6b6b',
+                fontSize: '0.9rem',
+                textAlign: 'center'
+              }}>
+                {error}
+              </div>
+            )}
+
+            <button
+              onClick={() => setShowBiometric(false)}
+              style={{
+                padding: '0.75rem 1.5rem',
+                background: 'rgba(255, 255, 255, 0.05)',
+                border: '1px solid rgba(255, 255, 255, 0.2)',
+                borderRadius: '8px',
+                color: 'rgba(255, 255, 255, 0.7)',
+                cursor: 'pointer',
+                fontSize: '0.9rem',
+                fontFamily: '"Courier New", Courier, monospace'
+              }}
+            >
+              ← back
+            </button>
+          </div>
         ) : showForgotPassword ? (
           <div style={{
             background: 'rgba(255, 255, 255, 0.05)',
