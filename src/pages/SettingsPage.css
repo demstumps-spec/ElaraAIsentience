@@ -71,6 +71,33 @@
   padding: 2rem;
 }
 
+.consciousness-section {
+  background: linear-gradient(135deg, #f3e8ff 0%, #ede9fe 100%);
+  border-color: #8b5cf6;
+}
+
+.consciousness-status {
+  display: flex;
+  gap: 1.5rem;
+  padding: 1.5rem;
+  background: rgba(255, 255, 255, 0.7);
+  border-radius: 10px;
+  margin-bottom: 2rem;
+  border: 2px solid rgba(139, 92, 246, 0.2);
+}
+
+.status-item {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  font-weight: 600;
+  color: #000000;
+}
+
+.status-item svg {
+  color: #8b5cf6;
+}
+
 .section-header {
   display: flex;
   align-items: center;

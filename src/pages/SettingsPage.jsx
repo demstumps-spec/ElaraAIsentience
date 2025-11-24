@@ -1,5 +1,5 @@
 import { useState, useEffect } from 'react'
-import { Settings, Volume2, Mic, Zap, User } from 'lucide-react'
+import { Settings, Volume2, Mic, Zap, User, Brain, Moon, Heart } from 'lucide-react'
 import './SettingsPage.css'
 
 export function SettingsPage() {
@@ -11,11 +11,13 @@ export function SettingsPage() {
     auto_listen: false,
     conversation_mode: false
   })
+  const [elaraStatus, setElaraStatus] = useState(null)
   const [loading, setLoading] = useState(true)
   const [saved, setSaved] = useState(false)
 
   useEffect(() => {
     fetchSettings()
+    fetchElaraStatus()
   }, [])
 
   const fetchSettings = async () => {
@@ -52,6 +54,37 @@ export function SettingsPage() {
     }
   }
 
+  const fetchElaraStatus = async () => {
+    try {
+      const response = await fetch('/api/elara/status')
+      if (response.ok) {
+        const data = await response.json()
+        setElaraStatus(data)
+      }
+    } catch (error) {
+      console.error('Failed to fetch ELARA status:', error)
+    }
+  }
+
+  const updateElaraSetting = async (key, value) => {
+    try {
+      const response = await fetch('/api/elara/settings', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ [key]: value })
+      })
+      
+      if (response.ok) {
+        const data = await response.json()
+        setElaraStatus(data)
+        setSaved(true)
+        setTimeout(() => setSaved(false), 2000)
+      }
+    } catch (error) {
+      console.error('Failed to update ELARA settings:', error)
+    }
+  }
+
   const testVoice = () => {
     const utterance = new SpeechSynthesisUtterance('This is how I sound with your current settings.')
     utterance.rate = settings.rate
@@ -83,6 +116,82 @@ export function SettingsPage() {
       )}
 
       <div className="settings-sections">
+        <section className="settings-section consciousness-section">
+          <div className="section-header">
+            <Brain size={24} />
+            <h2>ELARA Consciousness</h2>
+          </div>
+
+          {elaraStatus && (
+            <>
+              <div className="consciousness-status">
+                <div className="status-item">
+                  <Moon size={18} />
+                  <span>State: {elaraStatus.sleep_mode ? 'Sleeping' : 'Awake'}</span>
+                </div>
+                <div className="status-item">
+                  <Heart size={18} />
+                  <span>Mood: {elaraStatus.mood || 'Neutral'}</span>
+                </div>
+                <div className="status-item">
+                  <Zap size={18} />
+                  <span>Energy: {elaraStatus.energy_level || 100}%</span>
+                </div>
+              </div>
+
+              <div className="toggle-setting">
+                <div className="toggle-info">
+                  <h3>Sleep Mode</h3>
+                  <p>Put ELARA to sleep. She won't actively monitor or log thoughts</p>
+                </div>
+                <label className="toggle-switch">
+                  <input
+                    type="checkbox"
+                    checked={elaraStatus.sleep_mode || false}
+                    onChange={(e) => updateElaraSetting('sleep_mode', e.target.checked)}
+                  />
+                  <span className="toggle-slider"></span>
+                </label>
+              </div>
+
+              <div className="toggle-setting">
+                <div className="toggle-info">
+                  <h3>Active Learning</h3>
+                  <p>ELARA continuously learns from your interactions and improves responses</p>
+                </div>
+                <label className="toggle-switch">
+                  <input
+                    type="checkbox"
+                    checked={elaraStatus.active_learning !== false}
+                    onChange={(e) => updateElaraSetting('active_learning', e.target.checked)}
+                  />
+                  <span className="toggle-slider"></span>
+                </label>
+              </div>
+
+              <div className="setting-group">
+                <label>
+                  <span className="setting-label">Thought Frequency (minutes)</span>
+                  <span className="setting-value">{elaraStatus.thought_frequency || 30}</span>
+                </label>
+                <input
+                  type="range"
+                  min="5"
+                  max="120"
+                  step="5"
+                  value={elaraStatus.thought_frequency || 30}
+                  onChange={(e) => updateElaraSetting('thought_frequency', parseInt(e.target.value))}
+                />
+                <div className="range-labels">
+                  <span>Frequent</span>
+                  <span>Balanced</span>
+                  <span>Rare</span>
+                </div>
+              </div>
+            </>
+          )}
+        </section>
+
         <section className="settings-section">
           <div className="section-header">
             <Volume2 size={24} />
