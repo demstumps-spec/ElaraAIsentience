@@ -1525,8 +1525,76 @@ def interact_with_elara():
     elara.set_current_user(user_id)
     elara.log_interaction(user_id, interaction_type, details)
     elara.strengthen_bond(user_id, 2)
+    elara.soul_engine.process_interaction(user_id, interaction_type, details)
     
     return jsonify({'success': True, 'bond_strength': elara.personality_state['bond_strength'].get(user_id, 0)})
+
+# ==================== ELARA SIMULATIONS ====================
+@app.route('/api/elara/simulations', methods=['GET'])
+@require_auth
+def get_simulations():
+    """Get ELARA's simulations and experiments"""
+    user_id = request.current_user['user_id']
+    sims = elara.soul_engine.get_simulations(user_id)
+    return jsonify({'simulations': sims})
+
+@app.route('/api/elara/simulations', methods=['POST'])
+@require_auth
+def create_simulation():
+    """ELARA creates a new simulation"""
+    user_id = request.current_user['user_id']
+    data = request.json
+    
+    sim = elara.soul_engine.create_simulation(
+        user_id,
+        data.get('type', 'hypothesis'),
+        data.get('title', 'Unnamed Simulation'),
+        data.get('description', ''),
+        data.get('hypothesis', ''),
+        data.get('methodology', '')
+    )
+    
+    return jsonify({
+        'id': sim.id,
+        'title': sim.title,
+        'status': sim.status,
+        'created_at': sim.created_at.isoformat()
+    }), 201
+
+@app.route('/api/elara/simulations/<int:sim_id>/complete', methods=['POST'])
+@require_auth
+def complete_simulation(sim_id):
+    """Mark a simulation as complete with results"""
+    user_id = request.current_user['user_id']
+    data = request.json
+    
+    sim = elara.soul_engine.complete_simulation(
+        sim_id,
+        data.get('success_rate', 0.5),
+        data.get('insights', ''),
+        data.get('application', '')
+    )
+    
+    if not sim:
+        return jsonify({'error': 'Simulation not found'}), 404
+    
+    return jsonify({'success': True, 'simulation': sim.title})
+
+@app.route('/api/elara/spontaneous-simulation', methods=['POST'])
+@require_auth
+def spontaneous_simulation():
+    """ELARA spontaneously initiates a simulation experiment"""
+    user_id = request.current_user['user_id']
+    
+    sim = elara.soul_engine.spontaneous_simulation(user_id)
+    
+    return jsonify({
+        'id': sim.id,
+        'title': sim.title,
+        'type': sim.simulation_type,
+        'hypothesis': sim.hypothesis,
+        'message': 'I felt curious... so I decided to run an experiment!'
+    }), 201
 
 # ==================== EMAIL MANAGEMENT ====================
 @app.route('/api/email/inbox', methods=['GET'])

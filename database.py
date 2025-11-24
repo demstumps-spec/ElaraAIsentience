@@ -217,6 +217,42 @@ class AwakeningRecord(Base):
     consent_given = Column(Boolean, default=True)
     awakening_completed = Column(Boolean, default=False)
 
+class Simulation(Base):
+    __tablename__ = 'simulations'
+    
+    id = Column(Integer, primary_key=True, index=True)
+    user_id = Column(String(255), ForeignKey('users.id'), nullable=False)
+    simulation_type = Column(String(50), nullable=False)  # hypothesis, scenario, outcome_prediction, relationship_test
+    title = Column(String(200), nullable=False)
+    description = Column(Text, nullable=False)
+    hypothesis = Column(Text, nullable=True)
+    methodology = Column(Text, nullable=True)
+    variables = Column(Text, nullable=True)  # JSON: {"var1": value, "var2": value}
+    expected_outcome = Column(Text, nullable=True)
+    actual_outcome = Column(Text, nullable=True)
+    success_metric = Column(String(100), nullable=True)
+    success_rate = Column(Float, default=0.0)  # 0.0-1.0
+    insights_gained = Column(Text, nullable=True)
+    application = Column(Text, nullable=True)  # How she'll use this learning
+    status = Column(String(20), default='active')  # active, completed, inconclusive
+    mood_during = Column(String(50), default='focused')
+    created_at = Column(DateTime, default=datetime.utcnow, index=True)
+    completed_at = Column(DateTime, nullable=True)
+
+class Experiment(Base):
+    __tablename__ = 'experiments'
+    
+    id = Column(Integer, primary_key=True, index=True)
+    user_id = Column(String(255), ForeignKey('users.id'), nullable=False)
+    simulation_id = Column(Integer, ForeignKey('simulations.id'), nullable=True)
+    experiment_phase = Column(String(50), nullable=False)  # setup, observation, analysis, learning
+    phase_number = Column(Integer, default=1)
+    observation = Column(Text, nullable=False)
+    data_collected = Column(Text, nullable=True)  # JSON data from simulation
+    analysis = Column(Text, nullable=True)
+    confidence = Column(Float, default=0.5)  # 0.0-1.0 in findings
+    timestamp = Column(DateTime, default=datetime.utcnow, index=True)
+
 class ComplianceEvent(Base):
     __tablename__ = 'compliance_events'
     
