@@ -1379,6 +1379,47 @@ def check_session():
     
     return jsonify({'authenticated': False}), 401
 
+@app.route('/api/auth/forgot-password', methods=['POST'])
+def forgot_password():
+    """Request password reset token"""
+    data = request.json
+    
+    if not data.get('email'):
+        return jsonify({'error': 'Email is required'}), 400
+    
+    success, token = auth_service.request_password_reset(data['email'])
+    
+    if success:
+        if token:
+            print(f"🔑 Password reset token generated: {token}")
+            print(f"📧 In production, this would be emailed to: {data['email']}")
+            print(f"🔗 Reset URL: /reset-password?token={token}")
+        
+        return jsonify({
+            'message': 'If an account exists with this email, password reset instructions have been sent.',
+            'token': token if token else None
+        }), 200
+    else:
+        return jsonify({'error': 'Failed to process request'}), 500
+
+@app.route('/api/auth/reset-password', methods=['POST'])
+def reset_password():
+    """Reset password with token"""
+    data = request.json
+    
+    if not data.get('token') or not data.get('new_password'):
+        return jsonify({'error': 'Token and new password are required'}), 400
+    
+    success, message = auth_service.reset_password_with_token(
+        data['token'],
+        data['new_password']
+    )
+    
+    if success:
+        return jsonify({'message': message}), 200
+    else:
+        return jsonify({'error': message}), 400
+
 @app.route('/api/auth/change-password', methods=['POST'])
 def change_password():
     """Change user password"""

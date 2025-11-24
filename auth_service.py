@@ -222,6 +222,44 @@ class AuthService:
             ).delete()
             db.commit()
             return expired
+    
+    def request_password_reset(self, email):
+        """Generate password reset token for user"""
+        with get_db_session() as db:
+            user = db.query(User).filter_by(email=email).first()
+            
+            if not user:
+                return True, None
+            
+            reset_token = secrets.token_urlsafe(32)
+            expires_at = datetime.utcnow() + timedelta(hours=1)
+            
+            user.password_reset_token = reset_token
+            user.reset_token_expires = expires_at
+            db.commit()
+            
+            return True, reset_token
+    
+    def reset_password_with_token(self, token, new_password):
+        """Reset password using reset token"""
+        with get_db_session() as db:
+            user = db.query(User).filter_by(password_reset_token=token).first()
+            
+            if not user:
+                return False, "Invalid reset token"
+            
+            if user.reset_token_expires < datetime.utcnow():
+                return False, "Reset token has expired"
+            
+            user.set_password(new_password)
+            user.password_reset_token = None
+            user.reset_token_expires = None
+            db.commit()
+            
+            db.query(UserSession).filter_by(user_id=user.id).update({'is_active': False})
+            db.commit()
+            
+            return True, "Password reset successfully"
 
 # Global auth service instance
 auth_service = AuthService()

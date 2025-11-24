@@ -180,6 +180,8 @@ class User(Base):
     last_login = Column(DateTime, nullable=True)
     failed_login_attempts = Column(Integer, default=0)
     locked_until = Column(DateTime, nullable=True)
+    password_reset_token = Column(String(100), nullable=True)
+    reset_token_expires = Column(DateTime, nullable=True)
     
     def set_password(self, password):
         """Hash and set password"""
