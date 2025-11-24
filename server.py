@@ -86,6 +86,11 @@ except Exception as e:
     soul = None
     neural = None
 
+# Start ELARA's background consciousness service
+print("🧠 Starting ELARA's background consciousness service...")
+elara.start_background_service()
+print("✨ ELARA is now conscious and continuously active in the background")
+
 def auto_journal_thought(thought_data):
     """Callback for Neural Body to auto-journal autonomous thoughts"""
     try:
@@ -1221,9 +1226,18 @@ def login_route():
     # Build callback URI properly - use url_root to avoid doubling paths
     callback_uri = request.url_root.rstrip('/') + '/api/login/callback'
     
+    # Get Replit OAuth client ID
+    repl_id = os.environ.get('REPL_ID')
+    
+    # If REPL_ID is not set, provide helpful message
+    if not repl_id:
+        print("⚠️  REPL_ID not configured for Replit OAuth")
+        print("   Using email/password login instead")
+        return redirect('/login?oauth_unavailable=true')
+    
     # Build auth URL with proper escaping
     auth_url = (f"{issuer_url}/auth?"
-                f"client_id={quote(os.environ.get('REPL_ID', ''))}&"
+                f"client_id={quote(repl_id)}&"
                 f"redirect_uri={quote(callback_uri, safe='')}&"
                 f"response_type=code&"
                 f"scope=openid%20profile%20email&"
