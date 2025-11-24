@@ -628,6 +628,27 @@ def journals():
             db.flush()
             return jsonify({'id': new_journal.id, 'message': 'Journal entry created'}), 201
 
+@app.route('/api/memories/all', methods=['GET'])
+@require_login
+def get_all_memories():
+    user_id = session.get('user_id')
+    if not user_id:
+        return jsonify({'error': 'Not authenticated'}), 401
+    memories = MemoryService.get_all_memories_by_category(user_id)
+    return jsonify(memories)
+
+@app.route('/api/memories/<int:memory_id>', methods=['DELETE'])
+@require_login
+def delete_memory(memory_id):
+    user_id = session.get('user_id')
+    if not user_id:
+        return jsonify({'error': 'Not authenticated'}), 401
+    result = MemoryService.delete_memory(user_id, memory_id)
+    if result.get('success'):
+        return jsonify({'message': 'Memory deleted'}), 200
+    else:
+        return jsonify({'error': 'Memory not found or unauthorized'}), 404
+
 @app.route('/api/notes', methods=['GET', 'POST'])
 @require_login
 def notes():
