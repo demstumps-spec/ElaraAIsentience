@@ -1219,6 +1219,10 @@ def email_password_login():
     session['user_id'] = result['user_id']
     session['username'] = result['username']
     session.permanent = True
+    session.modified = True
+    
+    print(f"✅ Login successful: user_id={result['user_id']}, session_id={session.sid if hasattr(session, 'sid') else 'N/A'}")
+    print(f"📝 Session contents: {dict(session)}")
     
     return jsonify({
         'message': 'Login successful',
@@ -1403,11 +1407,15 @@ def logout_route():
 @app.route('/api/auth/session', methods=['GET'])
 def check_session():
     """Check if user is authenticated"""
+    print(f"🔍 Session check: session contents = {dict(session)}")
+    print(f"🔍 Session check: user_id in session = {'user_id' in session}")
+    
     if 'user_id' in session:
         db = SessionLocal()
         try:
             user = db.query(User).filter_by(id=session['user_id']).first()
             if user:
+                print(f"✅ Session valid: user={user.email}")
                 return jsonify({
                     'authenticated': True,
                     'user': {
@@ -1415,9 +1423,12 @@ def check_session():
                         'email': user.email
                     }
                 })
+            else:
+                print(f"❌ Session has user_id but user not found in DB")
         finally:
             db.close()
     
+    print(f"❌ Session check failed: not authenticated")
     return jsonify({'authenticated': False}), 401
 
 @app.route('/api/auth/forgot-password', methods=['POST'])
