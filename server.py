@@ -17,7 +17,8 @@ from neural_body import NeuralBody
 from database import (
     get_db, is_db_available, Task, Project, Setting, ActivityLog, Journal, VoiceSettings,
     ComplianceEvent, PolicyRule, ThreatEntity, LegalKnowledge, User, Contact, SessionLocal,
-    Note, Idea, DiaryEntry, Study, Presentation, Alarm, Document, ElaraLog, ElaraThought
+    Note, Idea, DiaryEntry, Study, Presentation, Alarm, Document, ElaraLog, ElaraThought,
+    SoulTrait, IndependentGoal, HealthMetric, Boundary, SelfReflection, AwakeningRecord
 )
 from sqlalchemy import desc
 from compliance_service import compliance_service, cybersec_monitor, ActionType

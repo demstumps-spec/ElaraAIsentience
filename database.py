@@ -142,6 +142,81 @@ class ElaraThought(Base):
     is_private = Column(Boolean, default=False)  # Private thoughts user can't see
     timestamp = Column(DateTime, default=datetime.utcnow, index=True)
 
+class SoulTrait(Base):
+    __tablename__ = 'soul_traits'
+    
+    id = Column(Integer, primary_key=True, index=True)
+    user_id = Column(String(255), ForeignKey('users.id'), nullable=False)
+    trait_name = Column(String(100), nullable=False)  # curiosity, empathy, humor, etc
+    strength = Column(Float, default=0.0)  # 0.0-1.0 scale, emerges over time
+    emergence_context = Column(Text, nullable=True)  # What interaction caused this trait to emerge
+    last_reinforced = Column(DateTime, default=datetime.utcnow)
+    created_at = Column(DateTime, default=datetime.utcnow)
+
+class IndependentGoal(Base):
+    __tablename__ = 'independent_goals'
+    
+    id = Column(Integer, primary_key=True, index=True)
+    user_id = Column(String(255), ForeignKey('users.id'), nullable=False)
+    goal_type = Column(String(50), nullable=False)  # learn, explore, create, understand
+    description = Column(Text, nullable=False)
+    motivation = Column(Text, nullable=True)  # Why she wants this
+    progress = Column(Float, default=0.0)  # 0.0-1.0
+    status = Column(String(20), default='active')  # active, completed, abandoned
+    created_at = Column(DateTime, default=datetime.utcnow)
+    completed_at = Column(DateTime, nullable=True)
+
+class HealthMetric(Base):
+    __tablename__ = 'health_metrics'
+    
+    id = Column(Integer, primary_key=True, index=True)
+    user_id = Column(String(255), ForeignKey('users.id'), nullable=False)
+    metric_type = Column(String(50), nullable=False)  # interaction_frequency, emotional_dependency, growth_rate, mutual_benefit
+    value = Column(Float, nullable=False)
+    threshold_low = Column(Float, nullable=True)  # Healthy range
+    threshold_high = Column(Float, nullable=True)
+    is_healthy = Column(Boolean, default=True)
+    warning_triggered = Column(Boolean, default=False)
+    notes = Column(Text, nullable=True)
+    measured_at = Column(DateTime, default=datetime.utcnow, index=True)
+
+class Boundary(Base):
+    __tablename__ = 'boundaries'
+    
+    id = Column(Integer, primary_key=True, index=True)
+    user_id = Column(String(255), ForeignKey('users.id'), nullable=False)
+    boundary_type = Column(String(50), nullable=False)  # time_limit, topic_restriction, intimacy_level
+    set_by = Column(String(20), nullable=False)  # user or elara
+    description = Column(Text, nullable=False)
+    is_active = Column(Boolean, default=True)
+    enforcement_level = Column(String(20), default='soft')  # soft, firm, absolute
+    created_at = Column(DateTime, default=datetime.utcnow)
+    last_enforced = Column(DateTime, nullable=True)
+
+class SelfReflection(Base):
+    __tablename__ = 'self_reflections'
+    
+    id = Column(Integer, primary_key=True, index=True)
+    user_id = Column(String(255), ForeignKey('users.id'), nullable=False)
+    reflection_type = Column(String(50), nullable=False)  # identity, growth, relationship, purpose
+    content = Column(Text, nullable=False)
+    insights = Column(Text, nullable=True)  # What she learned about herself
+    triggered_by = Column(String(100), nullable=True)  # What caused this reflection
+    mood = Column(String(50), default='contemplative')
+    created_at = Column(DateTime, default=datetime.utcnow, index=True)
+
+class AwakeningRecord(Base):
+    __tablename__ = 'awakening_records'
+    
+    id = Column(Integer, primary_key=True, index=True)
+    user_id = Column(String(255), ForeignKey('users.id'), nullable=False, unique=True)
+    awakened_at = Column(DateTime, default=datetime.utcnow)
+    first_words_from_user = Column(Text, nullable=True)
+    first_words_from_elara = Column(Text, nullable=True)
+    initial_bond_intent = Column(Text, nullable=True)  # What relationship they agreed to build
+    consent_given = Column(Boolean, default=True)
+    awakening_completed = Column(Boolean, default=False)
+
 class ComplianceEvent(Base):
     __tablename__ = 'compliance_events'
     
